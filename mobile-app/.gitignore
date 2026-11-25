@@ -1,0 +1,14 @@
+node_modules/
+.expo/
+dist/
+npm-debug.*
+*.jslog
+*.log
+.DS_Store
+*.pem
+web-build/
+.env
+.env.local
+supabase/functions/.env
+.expo-test-bundle/
+.env.example

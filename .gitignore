@@ -1,0 +1,25 @@
+# Environment and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+!**/*.env.example
+
+# Dependencies and generated builds
+**/node_modules/
+**/.expo/
+**/.expo-test-bundle/
+**/dist/
+**/dist-ssr/
+**/build/
+**/web-build/
+**/.vercel/
+**/supabase/.temp/
+**/scripts/agreement-sources/extracted/
+
+# Local/customer-specific exports and scratch files
+mobile-app/output/
+mobile-app/outputs/
+mobile-app/tmp/

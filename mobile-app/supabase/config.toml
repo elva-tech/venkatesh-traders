@@ -1,0 +1,11 @@
+[functions.otp]
+verify_jwt = false
+
+[functions.create-investment-payment-order]
+verify_jwt = true
+
+[functions.verify-investment-payment]
+verify_jwt = true
+
+[functions.razorpay-investment-webhook]
+verify_jwt = false
