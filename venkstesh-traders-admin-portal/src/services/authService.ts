@@ -70,6 +70,29 @@ export async function portalChangePassword(
   }
 }
 
+export async function portalChangeUsername(
+  currentUsername: string,
+  password: string,
+  newUsername: string
+): Promise<PortalSession> {
+  const { data, error } = await supabase.rpc('admin_portal_change_username', {
+    p_username: currentUsername.trim(),
+    p_password: password,
+    p_new_username: newUsername.trim(),
+  });
+
+  if (error) {
+    throw new Error(parseRpcError(error));
+  }
+
+  const row = (data ?? {}) as { ok?: boolean; username?: string };
+  if (!row.ok || !row.username) {
+    throw new Error('Unable to update username.');
+  }
+
+  return writePortalSession(row.username);
+}
+
 export function portalSignOut() {
   clearPortalSession();
 }

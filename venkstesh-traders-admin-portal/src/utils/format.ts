@@ -60,6 +60,10 @@ export function formatDate(iso: string): string {
   }
 
   const dateOnly = iso.slice(0, 10);
+  if (dateOnly === '1900-01-01') {
+    return 'Unknown';
+  }
+
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
     const [year, month, day] = dateOnly.split('-').map(Number);
     if (!year || !month || !day) {
