@@ -93,6 +93,31 @@ export async function portalChangeUsername(
   return writePortalSession(row.username);
 }
 
+export async function portalUpdateCredentials(
+  username: string,
+  currentPassword: string,
+  newUsername: string | null,
+  newPassword: string | null
+): Promise<PortalSession> {
+  const { data, error } = await supabase.rpc('admin_portal_update_credentials', {
+    p_username: username.trim(),
+    p_current_password: currentPassword,
+    p_new_username: newUsername,
+    p_new_password: newPassword,
+  });
+
+  if (error) {
+    throw new Error(parseRpcError(error));
+  }
+
+  const row = (data ?? {}) as { ok?: boolean; username?: string };
+  if (!row.ok || !row.username) {
+    throw new Error('Unable to update account credentials.');
+  }
+
+  return writePortalSession(row.username);
+}
+
 export function portalSignOut() {
   clearPortalSession();
 }
