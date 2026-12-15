@@ -1,4 +1,4 @@
-import { Link, NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -80,14 +80,6 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="ops-card">
-            <strong>Operations Support</strong>
-            <p>Escalations and portal issues</p>
-            <Link className="gold-btn" to="/contact-ops" onClick={onClose}>
-              Contact Ops Dev
-            </Link>
-          </div>
-
           <button type="button" className="logout-btn" onClick={() => void signOut()}>
             <LogOut size={16} />
             Logout
