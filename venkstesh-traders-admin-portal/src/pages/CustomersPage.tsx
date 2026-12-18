@@ -8,10 +8,9 @@ import { EmptyState, ErrorBanner } from '../components/States';
 import { TablePager } from '../components/TablePager';
 import { useCustomers } from '../hooks/useCustomers';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
-import type { CustomerFilter, CustomerListRow } from '../types/admin';
+import type { CustomerFilter } from '../types/admin';
 import {
   displayCustomerId,
-  formatDate,
   formatInr,
   formatMobile,
   maskPan,
