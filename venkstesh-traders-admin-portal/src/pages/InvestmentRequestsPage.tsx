@@ -254,7 +254,7 @@ export function InvestmentRequestsPage() {
                   <th>CUSTOMER ID</th>
                   <th>REQUESTED PLAN</th>
                   <th>AMOUNT</th>
-                  <th>REQUEST DATE</th>
+                  <th>INVESTMENT DATE</th>
                   <th>STATUS</th>
                   <th>ACTION</th>
                 </tr>
@@ -297,7 +297,7 @@ export function InvestmentRequestsPage() {
                           <div className="muted-cell">+{formatInr(row.increment_amount)}</div>
                         ) : null}
                       </td>
-                      <td>{formatDate(row.created_at)}</td>
+                      <td>{row.invested_date ? formatDate(row.invested_date) : '—'}</td>
                       <td>
                         <span
                           className={`status-pill ${

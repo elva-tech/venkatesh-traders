@@ -30,13 +30,14 @@ export function usePortalSettings() {
     void load();
   }, [load]);
 
-  const save = useCallback(async (next: Omit<PortalSettings, 'updated_at'>) => {
+  const save = useCallback(async (next: Omit<PortalSettings, 'updated_at'>, credentials: { username: string; password: string }) => {
     setIsSaving(true);
     setError(null);
     setNotice(null);
     try {
-      const saved = await savePortalSettings(next);
-      setSettings(saved);
+      const saved = await savePortalSettings(next, credentials);
+      const fresh = await getPortalSettings();
+      setSettings(fresh);
       setNotice('Settings saved.');
       return saved;
     } catch (err) {
@@ -47,12 +48,12 @@ export function usePortalSettings() {
     }
   }, []);
 
-  const reset = useCallback(async () => {
+  const reset = useCallback(async (credentials: { username: string; password: string }) => {
     setIsSaving(true);
     setError(null);
     setNotice(null);
     try {
-      const saved = await resetPortalSettings();
+      const saved = await resetPortalSettings(credentials);
       setSettings(saved);
       setNotice('Settings reset to defaults.');
       return saved;

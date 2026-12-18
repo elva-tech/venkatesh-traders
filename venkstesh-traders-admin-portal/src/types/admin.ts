@@ -64,6 +64,8 @@ export type CustomerListRow = {
   closed_investments: number;
   total_investments: number;
   total_invested: number;
+  total_withdrawn: number;
+  total_earned_interest: number;
   joined_at: string;
 };
 
@@ -124,6 +126,7 @@ export type CustomerInvestmentRow = {
   status: string;
   bank_account_id: string | null;
   created_at: string;
+  invested_date: string | null;
 };
 
 export type CustomerLedgerStatus = 'Completed' | 'Pending';
@@ -137,6 +140,33 @@ export type CustomerLedgerRow = {
   status: CustomerLedgerStatus;
 };
 
+export type CustomerWithdrawalRow = {
+  id: string;
+  investment_id: string;
+  investment_code: string | null;
+  plan_name: string;
+  invested_date: string | null;
+  withdrawal_date: string | null;
+  requested_on: string;
+  principal_amount: number;
+  investment_principal: number;
+  status: string;
+};
+
+export type CustomerMonthlyEarningRow = {
+  id: string;
+  investment_id: string;
+  investment_code: string | null;
+  plan_name: string;
+  invested_date: string;
+  period_index: number;
+  period_end: string;
+  credit_date: string;
+  gross_interest: number;
+  tds_amount: number;
+  net_payout: number;
+};
+
 export type CustomerDetails = {
   profile: CustomerProfile;
   nominee: CustomerNominee | null;
@@ -144,14 +174,18 @@ export type CustomerDetails = {
   summary: {
     total_invested: number;
     active_plans: number;
+    closed_plans: number;
     returns_earned: number;
+    total_withdrawn: number;
   };
   banks: CustomerBankAccount[];
   investments: CustomerInvestmentRow[];
   transactions: CustomerLedgerRow[];
+  withdrawals: CustomerWithdrawalRow[];
+  monthly_earnings: CustomerMonthlyEarningRow[];
 };
 
-export type CustomerDetailsTab = 'profile' | 'banks' | 'investments' | 'transactions';
+export type CustomerDetailsTab = 'profile' | 'banks' | 'investments' | 'withdrawals' | 'interest' | 'transactions';
 
 export type InvestmentRequestFilter =
   | 'all'
@@ -183,6 +217,7 @@ export type InvestmentRequestListRow = {
   fund_amount: number;
   status: InvestmentRequestStatus;
   created_at: string;
+  invested_date: string | null;
   mode: AgreementRenewalMode | null;
   increment_amount: number | null;
   agreement_id: string | null;
@@ -506,6 +541,7 @@ export type ReferralListRow = {
   net_bonus: number;
   lifetime_paid_net: number;
   created_at: string;
+  credited_on: string;
 };
 
 export type ReferralsPageData = {
@@ -581,6 +617,7 @@ export type PortalSettings = {
   platform_name: string;
   support_email: string;
   support_phone: string;
+  support_address: string;
   default_currency: string;
   min_investment_amount: number;
   max_investment_amount: number;
@@ -588,6 +625,9 @@ export type PortalSettings = {
   merchant_id: string;
   api_key: string;
   api_secret: string;
+  webhook_secret: string;
+  api_key_masked: string;
+  gateway_configured: boolean;
   max_single_transaction: number;
   daily_transfer_limit: number;
   updated_at: string | null;

@@ -10,7 +10,7 @@ import { useReferrals } from '../hooks/useReferrals';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import type { ReferralListRow } from '../types/admin';
 import {
-  formatDayMonth,
+  formatDate,
   formatInr,
   formatTdsRate,
 } from '../utils/format';
@@ -124,7 +124,7 @@ export function ReferralsPage() {
                   <th>TDS ({tdsLabel})</th>
                   <th>NET COMMISSION</th>
                   <th>STATUS</th>
-                  <th>DATE</th>
+                  <th>CREDITED ON</th>
                 </tr>
               </thead>
               <tbody>
@@ -148,7 +148,7 @@ export function ReferralsPage() {
                         {row.status}
                       </span>
                     </td>
-                    <td>{formatDayMonth(row.created_at)}</td>
+                    <td>{formatDate(row.credited_on || row.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

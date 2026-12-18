@@ -194,6 +194,8 @@ export function CustomerDetailsModal({ userId, neighbors, onClose, onNavigate }:
         { id: 'profile' as const, label: 'Profile' },
         { id: 'banks' as const, label: 'Banks' },
         { id: 'investments' as const, label: 'Investments' },
+        { id: 'withdrawals' as const, label: 'Withdrawals' },
+        { id: 'interest' as const, label: 'Earnings' },
         { id: 'transactions' as const, label: 'Transactions' },
       ] as const,
     []
@@ -506,7 +508,15 @@ export function CustomerDetailsModal({ userId, neighbors, onClose, onNavigate }:
                       <strong>{data.summary.active_plans}</strong>
                     </div>
                     <div>
-                      <span>RETURNS EARNED</span>
+                      <span>CLOSED PLANS</span>
+                      <strong>{data.summary.closed_plans}</strong>
+                    </div>
+                    <div>
+                      <span>WITHDRAWN PRINCIPAL</span>
+                      <strong>{formatInr(data.summary.total_withdrawn)}</strong>
+                    </div>
+                    <div>
+                      <span>NET INTEREST EARNED</span>
                       <strong>{formatInr(data.summary.returns_earned)}</strong>
                     </div>
                   </div>
@@ -656,7 +666,7 @@ export function CustomerDetailsModal({ userId, neighbors, onClose, onNavigate }:
                           <div>
                             <h3 style={{ margin: 0 }}>{inv.code || inv.plan_name}</h3>
                             <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 13 }}>
-                              {inv.plan_name} · {formatInr(inv.fund_amount)} · {inv.status}
+                              {inv.plan_name} · {formatInr(inv.fund_amount)} · {inv.status} · Invested {formatDate(inv.invested_date || inv.created_at)}
                             </p>
                           </div>
                           <button
@@ -739,6 +749,91 @@ export function CustomerDetailsModal({ userId, neighbors, onClose, onNavigate }:
                     </table>
                   </div>
                 )}
+              </article>
+            ) : null}
+
+            {tab === 'withdrawals' ? (
+              <article className="detail-card">
+                <h3>Withdrawals · principal only</h3>
+                {data.withdrawals.length === 0 ? (
+                  <EmptyState title="No withdrawals" message="Withdrawal requests will appear here." />
+                ) : (
+                  <div style={{ overflowX: 'auto' }}>
+                    <table className="ledger-table">
+                      <thead>
+                        <tr>
+                          <th>INVESTMENT</th>
+                          <th>INVESTED DATE</th>
+                          <th>PRINCIPAL INVESTED</th>
+                          <th>WITHDRAWAL DATE</th>
+                          <th>PRINCIPAL WITHDRAWN</th>
+                          <th>STATUS</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.withdrawals.map((row) => (
+                          <tr key={row.id}>
+                            <td>{row.investment_code || row.plan_name}</td>
+                            <td>{row.invested_date ? formatDate(row.invested_date) : '—'}</td>
+                            <td>{formatInr(row.investment_principal)}</td>
+                            <td>{row.withdrawal_date ? formatDate(row.withdrawal_date) : `Requested ${formatDate(row.requested_on)}`}</td>
+                            <td>{formatInr(row.principal_amount)}</td>
+                            <td><span className={`status-pill ${row.status === 'Paid' ? 'verified' : 'pending'}`}>{row.status}</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </article>
+            ) : null}
+
+            {tab === 'interest' ? (
+              <article className="detail-card">
+                <h3>Monthly earnings</h3>
+                {data.monthly_earnings.length > 0 ? (
+                  <div className="summary-grid" style={{ marginBottom: 14 }}>
+                    <div>
+                      <span>TOTAL EARNINGS (NET CREDIT)</span>
+                      <strong>{formatInr(data.monthly_earnings.reduce((sum, row) => sum + row.net_payout, 0))}</strong>
+                    </div>
+                  </div>
+                ) : null}
+                {data.monthly_earnings.length === 0 ? (
+                  <EmptyState title="No completed interest periods" message="Monthly rows appear after an investment completes an interest period." />
+                ) : (
+                  <div style={{ overflowX: 'auto' }}>
+                    <table className="ledger-table">
+                      <thead>
+                        <tr>
+                          <th>INVESTMENT</th>
+                          <th>PERIOD</th>
+                          <th>INVESTED DATE</th>
+                          <th>SCHEDULED CREDIT</th>
+                          <th>INTEREST</th>
+                          <th>TDS</th>
+                          <th>NET CREDIT</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.monthly_earnings.map((row) => (
+                          <tr key={row.id}>
+                            <td>{row.investment_code || row.plan_name}</td>
+                            <td>{row.period_index}</td>
+                            <td>{formatDate(row.invested_date)}</td>
+                            <td>{formatDate(row.credit_date)}</td>
+                            <td>{formatInr(row.gross_interest)}</td>
+                            <td>{formatInr(row.tds_amount)}</td>
+                            <td>{formatInr(row.net_payout)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <p style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
+                  Interest is shown per completed 30-day period. Credit dates are scheduled from the investment payout day; they are not bank settlement confirmations.
+                </p>
               </article>
             ) : null}
           </>

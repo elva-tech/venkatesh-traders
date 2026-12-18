@@ -4,6 +4,8 @@ import type {
   CustomerDetails,
   CustomerInvestmentRow,
   CustomerLedgerRow,
+  CustomerMonthlyEarningRow,
+  CustomerWithdrawalRow,
   CustomerListParams,
   CustomerListResult,
   CustomerListRow,
@@ -30,6 +32,8 @@ function mapRow(row: Record<string, unknown>): CustomerListRow {
     closed_investments: asNumber(row.closed_investments),
     total_investments: asNumber(row.total_investments),
     total_invested: asNumber(row.total_invested),
+    total_withdrawn: asNumber(row.total_withdrawn),
+    total_earned_interest: asNumber(row.total_earned_interest),
     joined_at: String(row.joined_at ?? ''),
   };
 }
@@ -113,6 +117,7 @@ function mapInvestment(row: Record<string, unknown>): CustomerInvestmentRow {
     status: String(row.status ?? 'Pending'),
     bank_account_id: row.bank_account_id ? String(row.bank_account_id) : null,
     created_at: String(row.created_at ?? ''),
+    invested_date: row.invested_date ? String(row.invested_date) : null,
   };
 }
 
@@ -132,14 +137,48 @@ function mapLedger(row: Record<string, unknown>): CustomerLedgerRow {
   };
 }
 
+function mapWithdrawal(row: Record<string, unknown>): CustomerWithdrawalRow {
+  return {
+    id: String(row.id ?? ''),
+    investment_id: String(row.investment_id ?? ''),
+    investment_code: row.investment_code ? String(row.investment_code) : null,
+    plan_name: String(row.plan_name ?? 'Investment'),
+    invested_date: row.invested_date ? String(row.invested_date) : null,
+    withdrawal_date: row.withdrawal_date ? String(row.withdrawal_date) : null,
+    requested_on: String(row.requested_on ?? ''),
+    principal_amount: asNumber(row.principal_amount),
+    investment_principal: asNumber(row.investment_principal),
+    status: String(row.status ?? 'Processing'),
+  };
+}
+
+function mapMonthlyEarning(row: Record<string, unknown>): CustomerMonthlyEarningRow {
+  return {
+    id: String(row.id ?? ''),
+    investment_id: String(row.investment_id ?? ''),
+    investment_code: row.investment_code ? String(row.investment_code) : null,
+    plan_name: String(row.plan_name ?? 'Investment'),
+    invested_date: String(row.invested_date ?? ''),
+    period_index: asNumber(row.period_index),
+    period_end: String(row.period_end ?? ''),
+    credit_date: String(row.credit_date ?? ''),
+    gross_interest: asNumber(row.gross_interest),
+    tds_amount: asNumber(row.tds_amount),
+    net_payout: asNumber(row.net_payout),
+  };
+}
+
 export async function getCustomerDetails(userId: string): Promise<CustomerDetails> {
-  const { data, error } = await supabase.rpc('admin_get_customer_details', {
+  const [{ data, error }, extrasResult, financialResult] = await Promise.all([supabase.rpc('admin_get_customer_details', {
     p_user_id: userId,
-  });
+  }), supabase.rpc('admin_customer_investment_extras', { p_user_id: userId }),
+  supabase.rpc('admin_customer_financial_history', { p_user_id: userId })]);
 
   if (error) {
     throw new Error(parseRpcError(error));
   }
+  if (extrasResult.error) throw new Error(parseRpcError(extrasResult.error));
+  if (financialResult.error) throw new Error(parseRpcError(financialResult.error));
 
   const payload = (data ?? {}) as Record<string, unknown>;
   const profile = payload.profile as Record<string, unknown> | null;
@@ -148,6 +187,9 @@ export async function getCustomerDetails(userId: string): Promise<CustomerDetail
   }
 
   const summary = (payload.summary ?? {}) as Record<string, unknown>;
+  const extras = (extrasResult.data ?? {}) as { invested_dates?: Record<string, string | null>; closed_plans?: number };
+  const financial = (financialResult.data ?? {}) as Record<string, unknown>;
+  const financialSummary = (financial.summary ?? {}) as Record<string, unknown>;
 
   const nominee = payload.nominee as Record<string, unknown> | null;
 
@@ -158,16 +200,27 @@ export async function getCustomerDetails(userId: string): Promise<CustomerDetail
     summary: {
       total_invested: asNumber(summary.total_invested),
       active_plans: asNumber(summary.active_plans),
+      closed_plans: asNumber(extras.closed_plans),
       returns_earned: asNumber(summary.returns_earned),
+      total_withdrawn: asNumber(financialSummary.total_withdrawn),
     },
     banks: Array.isArray(payload.banks)
       ? payload.banks.map((row) => mapBank(row as Record<string, unknown>))
       : [],
     investments: Array.isArray(payload.investments)
-      ? payload.investments.map((row) => mapInvestment(row as Record<string, unknown>))
+      ? payload.investments.map((row) => {
+          const investment = row as Record<string, unknown>;
+          return mapInvestment({ ...investment, invested_date: extras.invested_dates?.[String(investment.id)] ?? null });
+        })
       : [],
     transactions: Array.isArray(payload.transactions)
       ? payload.transactions.map((row) => mapLedger(row as Record<string, unknown>))
+      : [],
+    withdrawals: Array.isArray(financial.withdrawals)
+      ? financial.withdrawals.map((row) => mapWithdrawal(row as Record<string, unknown>))
+      : [],
+    monthly_earnings: Array.isArray(financial.monthly_earnings)
+      ? financial.monthly_earnings.map((row) => mapMonthlyEarning(row as Record<string, unknown>))
       : [],
   };
 }

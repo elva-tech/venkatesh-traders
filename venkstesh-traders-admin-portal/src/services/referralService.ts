@@ -30,6 +30,7 @@ function mapRow(row: Record<string, unknown>): ReferralListRow {
     net_bonus: asNumber(row.net_bonus),
     lifetime_paid_net: asNumber(row.lifetime_paid_net),
     created_at: String(row.created_at ?? ''),
+    credited_on: String(row.credited_on ?? ''),
   };
 }
 

@@ -7,4 +7,5 @@ export const ADMIN_SESSION_KEY = 'elva_admin_portal_session';
 export type PortalSession = {
   username: string;
   loggedInAt: string;
+  token?: string;
 };

@@ -112,7 +112,10 @@ export function ReferralDetailModal({ row, onClose, onChanged }: Props) {
                 value={formatInr(row.tds_amount)}
               />
               <Field label="NET COMMISSION" value={formatInr(row.net_bonus)} />
-              <Field label="DATE" value={formatDate(row.created_at)} />
+              <Field
+                label="CREDITED ON"
+                value={formatDate(row.credited_on || row.created_at)}
+              />
             </div>
 
             <div className="referral-lifetime">

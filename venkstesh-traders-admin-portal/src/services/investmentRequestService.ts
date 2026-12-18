@@ -58,6 +58,7 @@ function mapListRow(row: Record<string, unknown>): InvestmentRequestListRow {
     fund_amount: asNumber(row.fund_amount),
     status: asStatus(row.status),
     created_at: String(row.created_at ?? ''),
+    invested_date: row.invested_date ? String(row.invested_date).slice(0, 10) : null,
     mode: asMode(row.mode),
     increment_amount:
       row.increment_amount === null || row.increment_amount === undefined

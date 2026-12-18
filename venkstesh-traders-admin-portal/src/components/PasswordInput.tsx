@@ -1,10 +1,12 @@
 import { useState, type ComponentProps } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
-type Props = Omit<ComponentProps<'input'>, 'type'>;
+type Props = Omit<ComponentProps<'input'>, 'type'> & {
+  defaultVisible?: boolean;
+};
 
-export function PasswordInput({ className, ...props }: Props) {
-  const [visible, setVisible] = useState(false);
+export function PasswordInput({ className, defaultVisible = false, ...props }: Props) {
+  const [visible, setVisible] = useState(defaultVisible);
 
   return (
     <span className="password-input-wrap">

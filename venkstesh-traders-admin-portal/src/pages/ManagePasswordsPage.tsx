@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
 import { useAuth } from '../contexts/AuthContext';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
-import { portalUpdateCredentials } from '../services/authService';
+import { getAdminPortalPassword, portalUpdateCredentials } from '../services/authService';
 import { PasswordInput } from '../components/PasswordInput';
 
 export function ManagePasswordsPage() {
@@ -20,11 +20,19 @@ export function ManagePasswordsPage() {
 
   useEffect(() => {
     setUsername(admin?.user_id ?? '');
+    if (!admin?.user_id) {
+      setCurrentPassword('');
+      return;
+    }
+    let cancelled = false;
+    void getAdminPortalPassword(admin.user_id)
+      .then((password) => { if (!cancelled) setCurrentPassword(password); })
+      .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Unable to load current password.'); });
+    return () => { cancelled = true; };
   }, [admin?.user_id]);
 
   function onEdit() {
     setUsername(admin?.user_id ?? '');
-    setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
     setError(null);
@@ -71,7 +79,7 @@ export function ManagePasswordsPage() {
         newPassword || null
       );
       await refresh();
-      setCurrentPassword('');
+      setCurrentPassword(newPassword || await getAdminPortalPassword(username.trim()));
       setNewPassword('');
       setConfirmPassword('');
       setIsEditing(false);

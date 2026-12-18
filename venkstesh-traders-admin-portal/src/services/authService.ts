@@ -18,10 +18,12 @@ export function readPortalSession(): PortalSession | null {
   }
 }
 
-export function writePortalSession(username: string): PortalSession {
+export function writePortalSession(username: string, token?: string): PortalSession {
+  const previous = readPortalSession();
   const session: PortalSession = {
     username,
     loggedInAt: new Date().toISOString(),
+    token: token ?? previous?.token,
   };
   localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
   return session;
@@ -41,12 +43,12 @@ export async function portalLogin(username: string, password: string): Promise<P
     throw new Error(parseRpcError(error));
   }
 
-  const row = (data ?? {}) as { ok?: boolean; username?: string };
+  const row = (data ?? {}) as { ok?: boolean; username?: string; token?: string };
   if (!row.ok || !row.username) {
     throw new Error('Invalid username or password.');
   }
 
-  return writePortalSession(row.username);
+  return writePortalSession(row.username, row.token);
 }
 
 export async function portalChangePassword(
@@ -118,6 +120,18 @@ export async function portalUpdateCredentials(
   return writePortalSession(row.username);
 }
 
+export async function getAdminPortalPassword(username: string): Promise<string> {
+  const { data, error } = await supabase.rpc('admin_portal_get_password', {
+    p_username: username.trim(),
+  });
+  if (error) throw new Error(parseRpcError(error));
+  return typeof data === 'string' ? data : '';
+}
+
 export function portalSignOut() {
+  const token = readPortalSession()?.token;
   clearPortalSession();
+  if (token) {
+    void supabase.rpc('admin_portal_logout', { p_token: token });
+  }
 }

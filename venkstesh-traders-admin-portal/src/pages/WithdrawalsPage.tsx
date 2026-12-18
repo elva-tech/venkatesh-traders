@@ -3,6 +3,7 @@ import { Check, ChevronRight } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
 import { DecisionResultModal } from '../components/DecisionResultModal';
+import { CreateWithdrawalModal } from '../components/CreateWithdrawalModal';
 import { EmptyState, ErrorBanner } from '../components/States';
 import { TablePager } from '../components/TablePager';
 import { useWithdrawals } from '../hooks/useWithdrawals';
@@ -54,6 +55,7 @@ export function WithdrawalsPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [decision, setDecision] = useState<{
     action: WithdrawalDecision;
     row: WithdrawalListRow;
@@ -115,6 +117,9 @@ export function WithdrawalsPage() {
               </button>
             ))}
           </div>
+          <button type="button" className="primary-btn" onClick={() => setCreateOpen(true)}>
+            Create Withdrawal
+          </button>
         </div>
 
         {withdrawals.isLoading ? (
@@ -189,6 +194,11 @@ export function WithdrawalsPage() {
           onClose={() => setDecision(null)}
         />
       ) : null}
+      <CreateWithdrawalModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={() => void withdrawals.reload()}
+      />
     </>
   );
 }

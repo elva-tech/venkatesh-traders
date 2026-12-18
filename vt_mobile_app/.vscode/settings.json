@@ -1,0 +1,5 @@
+{
+  "typescript.tsdk": "vt_mobile_app/node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "eslint.workingDirectories": ["vt_mobile_app"]
+}

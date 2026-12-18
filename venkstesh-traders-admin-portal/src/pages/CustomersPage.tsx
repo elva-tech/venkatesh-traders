@@ -25,19 +25,6 @@ const FILTERS: { id: CustomerFilter; label: string }[] = [
   { id: 'no_investment', label: 'No Investment' },
 ];
 
-function investmentLabel(row: CustomerListRow): string {
-  if (row.active_investments > 0) {
-    return `${row.active_investments} active`;
-  }
-  if (row.pending_investments > 0) {
-    return `${row.pending_investments} pending`;
-  }
-  if (row.closed_investments > 0) {
-    return `${row.closed_investments} closed`;
-  }
-  return '0 active';
-}
-
 export function CustomersPage() {
   const { onOpenMenu } = useOutletContext<AdminOutletContext>();
   const {
@@ -188,9 +175,10 @@ export function CustomersPage() {
                   <th>MOBILE</th>
                   <th>EMAIL</th>
                   <th>PAN</th>
-                  <th>INVESTMENTS</th>
+                  <th>ACTIVE PLANS</th>
+                  <th>PENDING PLANS</th>
+                  <th>CLOSED PLANS</th>
                   <th>TOTAL INVESTED</th>
-                  <th>JOINED DATE</th>
                 </tr>
               </thead>
               <tbody>
@@ -201,17 +189,10 @@ export function CustomersPage() {
                     <td>{formatMobile(row.mobile_number)}</td>
                     <td>{row.email_address}</td>
                     <td>{maskPan(row.pan_number)}</td>
-                    <td className="investment-count">
-                      {row.active_investments > 0 ? (
-                        <>
-                          {row.active_investments} <strong>active</strong>
-                        </>
-                      ) : (
-                        <span className="muted">{investmentLabel(row)}</span>
-                      )}
-                    </td>
+                    <td className="investment-count">{row.active_investments}</td>
+                    <td className="investment-count">{row.pending_investments}</td>
+                    <td className="investment-count">{row.closed_investments}</td>
                     <td>{formatInr(row.total_invested)}</td>
-                    <td>{formatDate(row.joined_at)}</td>
                   </tr>
                 ))}
               </tbody>

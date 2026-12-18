@@ -42,7 +42,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -2256,7 +2257,18 @@ a {
   border-radius: 10px;
   padding: 0 14px;
   color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
   outline: none;
+}
+
+textarea.settings-input {
+  height: auto;
+  min-height: 88px;
+  padding: 12px 14px;
+  resize: vertical;
 }
 
 .settings-input:focus {
