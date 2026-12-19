@@ -3,6 +3,7 @@ import { FUND_AMOUNT_MINIMUM } from '../data/fundRequest';
 import { Investment, InvestmentStatus } from '../types/investment';
 import { mapInvestmentAmounts } from '../utils/investmentFormat';
 import { processUserInvestmentInterest } from './investmentInterestService';
+import { isAgreementExpired } from '../utils/agreementDates';
 
 export type InvestmentRow = {
   id: string;
@@ -43,6 +44,8 @@ export type ActiveInvestmentOption = {
   openPartialAmount: number;
   hasOpenFullWithdrawal: boolean;
   availablePrincipal: number;
+  investedDate: string | null;
+  agreementExpired: boolean;
 };
 
 function mapInvestmentRow(row: InvestmentRow): Investment {
@@ -178,6 +181,8 @@ export async function getActiveInvestmentsForWithdrawal(
         openPartialAmount: open.openPartialAmount,
         hasOpenFullWithdrawal: open.hasOpenFullWithdrawal,
         availablePrincipal,
+        investedDate: investedDate || null,
+        agreementExpired: isAgreementExpired(investedDate),
       };
     })
     .filter((row) => !row.hasOpenFullWithdrawal);
@@ -281,6 +286,8 @@ export async function getActiveInvestmentForUser(
     openPartialAmount: open.openPartialAmount,
     hasOpenFullWithdrawal: open.hasOpenFullWithdrawal,
     availablePrincipal: Math.max(0, principal - open.openPartialAmount),
+    investedDate: investedDate || null,
+    agreementExpired: isAgreementExpired(investedDate),
   };
 }
 

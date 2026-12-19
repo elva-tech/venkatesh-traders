@@ -37,6 +37,7 @@ import {
   MISSING_INVESTMENTS_TABLE_MESSAGE,
 } from '../../utils/supabaseErrors';
 import { validatePartialWithdrawalAmount } from '../../utils/validatePartialWithdrawal';
+import { RENEW_TO_WITHDRAW_MESSAGE } from '../../utils/agreementDates';
 import { WithdrawalStrategy } from '../../types/withdrawal';
 import { colors, spacing } from '../../theme/colors';
 
@@ -48,6 +49,7 @@ type FundOption = {
   openPartialAmount: number;
   availablePrincipal: number;
   hasOpenFullWithdrawal: boolean;
+  agreementExpired: boolean;
 };
 
 type Props = WithdrawalsStackScreenProps<'CreateWithdrawalRequest'>;
@@ -93,13 +95,49 @@ export default function CreateWithdrawalRequestScreen({ navigation }: Props) {
     if (selectedFund.openPartialAmount > 0) {
       return `Open partial requests: ₹${selectedFund.openPartialAmount.toLocaleString('en-IN')}. Available now: ₹${selectedFund.availablePrincipal.toLocaleString('en-IN')}.`;
     }
-    return `Withdraw from principal. Max ₹${selectedFund.availablePrincipal.toLocaleString('en-IN')}. Use Full Withdrawal to exit completely.`;
+    return `Withdraw from principal. Max ₹${Math.min(selectedFund.principal, selectedFund.availablePrincipal).toLocaleString('en-IN')}. A higher amount cannot be entered. Use Full Withdrawal to exit completely.`;
   }, [isPartial, selectedFund]);
 
+  const maxPartialAmount = selectedFund
+    ? Math.min(selectedFund.principal, selectedFund.availablePrincipal)
+    : 0;
+
+  const handlePartialAmountChange = (text: string) => {
+    const cleaned = text.replace(/[^\d.]/g, '');
+    const [whole, ...fraction] = cleaned.split('.');
+    const normalized = fraction.length > 0 ? `${whole}.${fraction.join('')}` : whole;
+    if (!selectedFund || normalized === '' || normalized === '.') {
+      setPartialAmountInput(normalized === '.' ? '0.' : normalized);
+      return;
+    }
+    const numeric = parseInrInput(normalized);
+    if (numeric > maxPartialAmount) {
+      setPartialAmountInput(String(maxPartialAmount));
+      return;
+    }
+    setPartialAmountInput(normalized);
+  };
+
+  const routeToRenewal = (investmentId: string) => {
+    navigation.navigate('More', {
+      screen: 'Agreements',
+      params: {
+        renewInvestmentId: investmentId,
+        notice: RENEW_TO_WITHDRAW_MESSAGE,
+      },
+    });
+  };
+
   const handleFundChange = (nextFundId: string | null) => {
+    const fund = fundOptions.find((item) => item.id === nextFundId);
+    if (fund?.agreementExpired) {
+      setFundId(null);
+      setPartialAmountInput('');
+      routeToRenewal(fund.id);
+      return;
+    }
     setFundId(nextFundId);
     setPartialAmountInput('');
-    const fund = fundOptions.find((item) => item.id === nextFundId);
     if (fund && fund.openPartialAmount > 0) {
       setStrategy('partial');
     }
@@ -161,6 +199,7 @@ export default function CreateWithdrawalRequestScreen({ navigation }: Props) {
             openPartialAmount: fund.openPartialAmount,
             availablePrincipal: fund.availablePrincipal,
             hasOpenFullWithdrawal: fund.hasOpenFullWithdrawal,
+            agreementExpired: fund.agreementExpired,
           }))
         );
       } catch (fundError) {
@@ -240,6 +279,11 @@ export default function CreateWithdrawalRequestScreen({ navigation }: Props) {
           'Invalid investment',
           'Please select a valid active investment.'
         );
+        return;
+      }
+
+      if (activeInvestment.agreementExpired) {
+        routeToRenewal(activeInvestment.id);
         return;
       }
 
@@ -403,7 +447,7 @@ export default function CreateWithdrawalRequestScreen({ navigation }: Props) {
                 value={withdrawalAmountDisplay}
                 editable={isPartial}
                 keyboardType="numeric"
-                onChangeText={setPartialAmountInput}
+                onChangeText={handlePartialAmountChange}
                 placeholder={isPartial ? 'Enter amount' : '0.00'}
                 placeholderTextColor={colors.textMuted}
               />

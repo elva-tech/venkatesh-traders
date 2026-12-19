@@ -902,7 +902,9 @@ a {
   }
 
   .withdrawals-table th,
-  .withdrawals-table td {
+  .withdrawals-table td,
+  .agreements-table th,
+  .agreements-table td {
     display: table-cell;
   }
 }
@@ -923,7 +925,9 @@ a {
   }
 
   .withdrawals-table th,
-  .withdrawals-table td {
+  .withdrawals-table td,
+  .agreements-table th,
+  .agreements-table td {
     display: table-cell;
   }
 }

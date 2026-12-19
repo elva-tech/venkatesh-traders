@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { processUserInvestmentInterest } from './investmentInterestService';
+import { formatReferralPercent } from './referralService';
 import { formatInr } from '../utils/currency';
 import { isMissingTableError } from '../utils/supabaseErrors';
 import { MonthlyEarning } from '../types/earning';
@@ -177,10 +178,7 @@ export async function getUserMonthlyEarnings(
     .eq('user_id', userId)
     .gt('completed_interest_periods', 0)
     .order('invested_date', { ascending: false }),
-    supabase.from('transactions')
-      .select('id, transaction_code, amount, transaction_date')
-      .eq('user_id', userId).eq('transaction_type', 'referral_bonus')
-      .order('transaction_date', { ascending: false }),
+    supabase.rpc('get_my_referral_history'),
   ]);
 
   if (investmentResult.error && !isMissingTableError(investmentResult.error)) {
@@ -193,22 +191,26 @@ export async function getUserMonthlyEarnings(
   const rows = (investmentResult.data ?? []) as InvestmentEarningRow[];
   const expanded = rows.flatMap(expandInvestmentPeriods);
   for (const reward of referralResult.data ?? []) {
-    const amount = Number(reward.amount) || 0;
-    const date = parseDateOnly(reward.transaction_date);
+    const amount = Number(reward.net_bonus) || 0;
+    const creditDate = reward.credited_on || reward.investment_date;
+    if (!creditDate) continue;
+    const date = parseDateOnly(String(creditDate));
     const dateLabel = formatDateLabel(date);
+    const referredName = String(reward.referred_name || '').trim() || 'Referral reward';
     expanded.push({
-      id: `referral:${reward.id}`,
+      id: `referral:${reward.id}:${reward.credited_on || reward.period_index}`,
       kind: 'referral',
-      investmentId: reward.id,
-      investmentName: 'Referral reward',
-      investmentCode: reward.transaction_code || '—',
-      periodIndex: 0,
+      investmentId: reward.investment_id || reward.id,
+      investmentName: referredName,
+      investmentCode: reward.investment_code || '—',
+      periodIndex: Number(reward.period_index) || 0,
       monthLabel: formatMonthLabel(date),
       periodEndLabel: dateLabel,
       payoutDateLabel: dateLabel,
-      principal: 0,
-      principalLabel: formatInr(0),
+      principal: Number(reward.capital_amount) || 0,
+      principalLabel: formatInr(Number(reward.capital_amount) || 0),
       interestRatePercent: 0,
+      referralRateLabel: formatReferralPercent(Number(reward.referral_rate) || 0),
       interestEarned: amount,
       interestEarnedLabel: formatInr(amount),
       tdsDeducted: 0,

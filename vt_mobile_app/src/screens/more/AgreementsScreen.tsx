@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import RazorpayCheckout from 'react-native-razorpay';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useRoute } from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
+import type { MoreStackParamList } from '../../navigation/types';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AgreementCard from '../../components/AgreementCard';
 import RenewalRequestModal, {
@@ -29,6 +31,27 @@ import { MoreStackScreenProps } from '../../navigation/types';
 import { colors, spacing } from '../../theme/colors';
 import { DEFAULT_PROFILE_AVATAR } from '../../constants/brandAssets';
 import { supabase } from '../../lib/supabase';
+
+async function readRenewalFunctionError(
+  error: unknown,
+  data: { error?: string; message?: string } | null,
+  fallback: string
+): Promise<string> {
+  if (data?.error) return data.error;
+  if (data?.message) return data.message;
+  const response = (error as { context?: unknown } | null)?.context;
+  if (response instanceof Response) {
+    const rawBody = await response.clone().text().catch(() => '');
+    try {
+      const parsed = JSON.parse(rawBody) as { error?: string; message?: string };
+      if (parsed.error) return parsed.error;
+      if (parsed.message) return parsed.message;
+    } catch {
+      if (rawBody.trim()) return rawBody.trim();
+    }
+  }
+  return error instanceof Error && error.message ? error.message : fallback;
+}
 
 function createPaymentRequestKey(): string {
   const randomUuid = globalThis.crypto?.randomUUID?.();
@@ -60,6 +83,8 @@ export default function AgreementsScreen({ navigation }: Props) {
   const [selected, setSelected] = useState<AgreementListItem | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [renewalNotice, setRenewalNotice] = useState<string | null>(null);
+  const route = useRoute<RouteProp<MoreStackParamList, 'Agreements'>>();
 
   const loadAgreements = useCallback(async () => {
     const userId = session?.user?.id;
@@ -107,8 +132,9 @@ export default function AgreementsScreen({ navigation }: Props) {
     return agreements;
   }, [agreements, filter]);
 
-  const openRenewal = (agreement: AgreementListItem) => {
+  const openRenewal = (agreement: AgreementListItem, notice?: string | null) => {
     setSelected(agreement);
+    setRenewalNotice(notice ?? null);
     setModalVisible(true);
   };
 
@@ -116,7 +142,18 @@ export default function AgreementsScreen({ navigation }: Props) {
     if (isSubmitting) return;
     setModalVisible(false);
     setSelected(null);
+    setRenewalNotice(null);
   };
+
+  useEffect(() => {
+    const investmentId = route.params?.renewInvestmentId;
+    if (!investmentId || isLoading) return;
+    const agreement = agreements.find((item) => item.id === investmentId);
+    if (!agreement) return;
+    setFilter(agreement.isExpired ? 'expired' : 'all');
+    openRenewal(agreement, route.params?.notice ?? null);
+    navigation.setParams({ renewInvestmentId: undefined, notice: undefined });
+  }, [agreements, isLoading, navigation, route.params?.notice, route.params?.renewInvestmentId]);
 
   const handleSubmitRenewal = async (payload: RenewalSubmitPayload) => {
     const userId = session?.user?.id;
@@ -135,29 +172,54 @@ export default function AgreementsScreen({ navigation }: Props) {
       const { data: orderData, error: orderError } = await supabase.functions.invoke(
         'create-agreement-renewal-payment-order', { body: requestPayload }
       );
-      if (orderError) throw new Error(orderData?.error || orderError.message || 'Could not start renewal payment.');
+      if (orderError) {
+        throw new Error(
+          await readRenewalFunctionError(orderError, orderData, 'Could not start renewal payment.')
+        );
+      }
       if (orderData?.already_paid) {
         setModalVisible(false);
         setSelected(null);
         await loadAgreements();
-        Alert.alert('Renewal submitted', 'The renewal fee was already paid for this request.');
+        Alert.alert('Agreement renewed', 'The renewal fee was already paid and this agreement is renewed.');
         return;
       }
       if (!orderData?.attempt_id || !orderData?.order_id || !orderData?.key_id) {
         throw new Error(orderData?.error || 'Renewal payment order response was incomplete.');
       }
-      const payment = await RazorpayCheckout.open({
-        key: orderData.key_id,
-        order_id: orderData.order_id,
-        amount: orderData.amount,
-        currency: orderData.currency || 'INR',
-        name: 'Venkatesh Traders',
-        description: 'Agreement renewal fee',
-        prefill: { email: session.user.email ?? undefined, contact: session.user.phone ?? undefined },
-        theme: { color: colors.primarySoft },
-        method: 'upi',
-        retry: { enabled: true, max_count: 2 },
-      });
+
+      setModalVisible(false);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      let payment: Awaited<ReturnType<typeof RazorpayCheckout.open>>;
+      try {
+        if (typeof RazorpayCheckout?.open !== 'function') {
+          throw new Error('Razorpay native checkout module is unavailable.');
+        }
+        payment = await RazorpayCheckout.open({
+          key: orderData.key_id,
+          order_id: orderData.order_id,
+          amount: orderData.amount,
+          currency: orderData.currency || 'INR',
+          name: 'Venkatesh Traders',
+          description: 'Agreement renewal fee',
+          prefill: { email: session.user.email ?? undefined, contact: session.user.phone ?? undefined },
+          theme: { color: colors.primarySoft },
+          method: 'upi',
+          retry: { enabled: true, max_count: 2 },
+        });
+      } catch (checkoutError) {
+        const checkoutMessage = checkoutError instanceof Error
+          ? checkoutError.message
+          : String(checkoutError);
+        if (/cannot read propert(?:y|ies).*open.*null|native module.*unavailable|RNRazorpayCheckout/i.test(checkoutMessage)) {
+          throw new Error(
+            'This app build does not include the Razorpay native SDK. Install a fresh Android development/preview build; Expo Go and older app builds cannot open Razorpay Checkout.'
+          );
+        }
+        throw checkoutError;
+      }
+
       const { data: verification, error: verificationError } = await supabase.functions.invoke(
         'verify-agreement-renewal-payment',
         { body: {
@@ -168,18 +230,32 @@ export default function AgreementsScreen({ navigation }: Props) {
         } }
       );
       if (verificationError || !verification?.paid) {
-        throw new Error(verification?.message || verification?.error || 'Payment is being confirmed. Do not pay again; check Agreements shortly.');
+        throw new Error(
+          await readRenewalFunctionError(
+            verificationError,
+            verification,
+            'Payment is being confirmed. Do not pay again; check Agreements shortly.'
+          )
+        );
       }
-      setModalVisible(false);
       setSelected(null);
       await loadAgreements();
-      Alert.alert('Renewal submitted', 'The ₹1,000 fee was paid and your renewal request was sent for review.');
+      Alert.alert('Agreement renewed', 'The ₹1,000 fee was paid and this agreement is renewed.');
     } catch (error) {
+      const paymentError = error as { code?: string | number; description?: string; message?: string };
+      if (
+        paymentError?.code === 'PAYMENT_CANCELLED' ||
+        paymentError?.code === 0 ||
+        paymentError?.description?.toLowerCase().includes('cancel') ||
+        /cancel/i.test(paymentError?.message ?? '')
+      ) {
+        Alert.alert('Payment cancelled', 'The agreement was not renewed. You can retry when ready.');
+        return;
+      }
       const message =
-        error instanceof Error
-          ? error.message
-          : 'Unable to submit renewal request.';
-      if (/cancel/i.test(message)) return;
+        paymentError?.description ??
+        paymentError?.message ??
+        'Unable to submit renewal request.';
       Alert.alert('Unable to submit', message);
     } finally {
       setIsSubmitting(false);
@@ -291,6 +367,7 @@ export default function AgreementsScreen({ navigation }: Props) {
         agreement={selected}
         isSubmitting={isSubmitting}
         onClose={closeRenewal}
+        notice={renewalNotice}
         onSubmit={handleSubmitRenewal}
       />
     </View>

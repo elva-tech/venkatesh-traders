@@ -21,10 +21,13 @@ export interface ReferralHistoryItem {
   referredName: string;
   investmentCode: string;
   capitalAmount: number;
+  referralRate: number;
   netBonus: number;
   referralCode: string;
   createdAt: string;
   investmentDate: string | null;
+  creditedOn: string | null;
+  periodIndex: number;
 }
 
 export interface ReferralStatsDisplay {
@@ -48,7 +51,9 @@ export interface ReferralHistoryDisplay {
       id: string;
       code: string;
       date: string;
+      credited: string;
       principal: string;
+      referralRate: string;
       reward: string;
     }[];
   }[];

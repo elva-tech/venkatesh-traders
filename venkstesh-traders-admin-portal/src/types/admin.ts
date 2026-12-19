@@ -158,6 +158,7 @@ export type CustomerReferralEarningRow = {
   referred_name: string;
   investment_code: string | null;
   capital_amount: number;
+  referral_rate: number;
   gross_bonus: number;
   tds_amount: number;
   net_bonus: number;
@@ -394,6 +395,53 @@ export type AgreementInputs = {
   chequeNo: string;
   chequeBankName: string;
   chequeBankAddress: string;
+};
+
+export type AgreementListFilter = 'all' | 'running' | 'expired' | 'closed' | 'renewed';
+
+export type AgreementListRow = {
+  id: string;
+  user_id: string;
+  investment_code: string | null;
+  plan_name: string;
+  investment_status: string;
+  agreement_status: 'running' | 'expired' | 'closed';
+  customer_name: string;
+  customer_id: string | null;
+  mobile_number: string | null;
+  email_address: string | null;
+  address: string | null;
+  fund_amount: number;
+  interest_rate: number;
+  tds_percent: number;
+  invested_date: string;
+  agreement_end: string;
+  renewal_in_days: number;
+  renewed: boolean;
+  renewal_id: string | null;
+  renewal_status: string | null;
+  renewal_requested_on: string | null;
+  renewal_start_date: string | null;
+  renewal_agreement_id: string | null;
+  original_agreement_id: string | null;
+  branch: string | null;
+  agreement_date: string | null;
+  period_from: string | null;
+  period_to: string | null;
+  cheque_no: string | null;
+  cheque_bank_name: string | null;
+  bank_name: string | null;
+  account_number: string | null;
+  ifsc_code: string | null;
+  nominee_name: string | null;
+  nominee_relationship: string | null;
+};
+
+export type AgreementListResult = {
+  rows: AgreementListRow[];
+  total: number;
+  limit: number;
+  offset: number;
 };
 
 export type AgreementPayload = {

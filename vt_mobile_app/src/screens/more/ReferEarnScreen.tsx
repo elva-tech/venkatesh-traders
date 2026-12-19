@@ -43,6 +43,7 @@ export default function ReferEarnScreen({ navigation }: Props) {
     { id: string; label: string; value: string; footer: string }[]
   >([]);
   const [recentReferrals, setRecentReferrals] = useState<ReferralHistoryDisplay[]>([]);
+  const [expandedCustomerIds, setExpandedCustomerIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -223,46 +224,69 @@ export default function ReferEarnScreen({ navigation }: Props) {
 
         <Text style={styles.sectionTitle}>Referral earnings by customer</Text>
         <Text style={styles.sectionHint}>
-          Each investment reward is listed separately and grouped by the month it was credited.
+          Tap a customer to see each monthly reward.
         </Text>
         {recentReferrals.length === 0 ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyText}>No referral earnings yet.</Text>
           </View>
         ) : (
-          recentReferrals.map((item) => (
-            <View key={item.id} style={styles.recentCard}>
-              <View style={styles.customerCardHeader}>
-                <View style={styles.customerIcon}>
-                  <Ionicons name="person-outline" size={17} color={colors.primarySoft} />
-                </View>
-                <Text style={styles.recentName} numberOfLines={2}>{item.name}</Text>
-                <View style={styles.customerTotal}>
-                  <Text style={styles.customerTotalLabel}>Total reward</Text>
-                  <Text style={styles.recentAmount}>{item.totalAmount}</Text>
-                </View>
-              </View>
-              {item.months.map((month) => (
-                <View key={month.id} style={styles.rewardMonth}>
-                  <View style={styles.monthHeader}>
-                    <Text style={styles.monthTitle}>{month.label}</Text>
-                    <Text style={styles.monthTotal}>{month.totalAmount}</Text>
+          recentReferrals.map((item) => {
+            const expanded = expandedCustomerIds.includes(item.id);
+            return (
+              <View key={item.id} style={styles.recentCard}>
+                <TouchableOpacity
+                  style={[styles.customerCardHeader, expanded && styles.customerCardHeaderOpen]}
+                  activeOpacity={0.75}
+                  onPress={() => {
+                    setExpandedCustomerIds((current) =>
+                      current.includes(item.id)
+                        ? current.filter((id) => id !== item.id)
+                        : [...current, item.id]
+                    );
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded }}
+                  accessibilityLabel={`${item.name}, total reward ${item.totalAmount}`}
+                >
+                  <View style={styles.customerIcon}>
+                    <Ionicons name="person-outline" size={17} color={colors.primarySoft} />
                   </View>
-                  {month.investments.map((investment) => (
-                    <View key={investment.id} style={styles.rewardInvestment}>
-                      <View style={styles.rewardInvestmentCopy}>
-                        <Text style={styles.investmentCode}>{investment.code}</Text>
-                        <Text style={styles.recentMeta}>
-                          Invested {investment.date} · Principal {investment.principal}
-                        </Text>
+                  <Text style={styles.recentName} numberOfLines={2}>{item.name}</Text>
+                  <View style={styles.customerTotal}>
+                    <Text style={styles.customerTotalLabel}>Total reward</Text>
+                    <Text style={styles.recentAmount}>{item.totalAmount}</Text>
+                  </View>
+                  <Ionicons
+                    name={expanded ? 'chevron-up' : 'chevron-down'}
+                    size={18}
+                    color={colors.textSecondary}
+                  />
+                </TouchableOpacity>
+                {expanded
+                  ? item.months.map((month) => (
+                      <View key={month.id} style={styles.rewardMonth}>
+                        <View style={styles.monthHeader}>
+                          <Text style={styles.monthTitle}>{month.label}</Text>
+                          <Text style={styles.monthTotal}>{month.totalAmount}</Text>
+                        </View>
+                        {month.investments.map((investment) => (
+                          <View key={investment.id} style={styles.rewardInvestment}>
+                            <View style={styles.rewardInvestmentCopy}>
+                              <Text style={styles.investmentCode}>{investment.code}</Text>
+                              <Text style={styles.recentMeta}>
+                                {investment.credited ? `Credited ${investment.credited} · ` : ''}Invested {investment.date} · Principal {investment.principal} · {investment.referralRate}
+                              </Text>
+                            </View>
+                            <Text style={styles.investmentReward}>{investment.reward}</Text>
+                          </View>
+                        ))}
                       </View>
-                      <Text style={styles.investmentReward}>{investment.reward}</Text>
-                    </View>
-                  ))}
-                </View>
-              ))}
-            </View>
-          ))
+                    ))
+                  : null}
+              </View>
+            );
+          })
         )}
       </ScrollView>
     </View>
@@ -528,6 +552,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
+  },
+  customerCardHeaderOpen: {
     paddingBottom: 12,
   },
   customerIcon: {

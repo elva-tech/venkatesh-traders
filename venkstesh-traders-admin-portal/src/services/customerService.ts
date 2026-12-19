@@ -159,6 +159,7 @@ function mapReferralEarning(row: Record<string, unknown>): CustomerReferralEarni
     referred_name: String(row.referred_name ?? 'Referred customer'),
     investment_code: row.investment_code ? String(row.investment_code) : null,
     capital_amount: asNumber(row.capital_amount),
+    referral_rate: asNumber(row.referral_rate),
     gross_bonus: asNumber(row.gross_bonus),
     tds_amount: asNumber(row.tds_amount),
     net_bonus: asNumber(row.net_bonus),

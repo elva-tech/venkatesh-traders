@@ -18,3 +18,9 @@ verify_jwt = true
 
 [functions.razorpay-investment-webhook]
 verify_jwt = false
+
+[functions.renewal-checkout]
+verify_jwt = false
+
+[functions.confirm-agreement-renewal-payment]
+verify_jwt = true

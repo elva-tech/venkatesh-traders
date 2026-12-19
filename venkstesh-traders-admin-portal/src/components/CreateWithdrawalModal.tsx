@@ -4,6 +4,16 @@ import { listCustomerOptions, type CustomerOption } from '../services/investment
 import { createAdminWithdrawal, listActiveInvestmentsForCustomer, type ActiveInvestmentOption } from '../services/adminWithdrawalCreateService';
 import { formatDate, formatInr } from '../utils/format';
 
+function isAgreementExpired(investedDate: string | null): boolean {
+  if (!investedDate) return false;
+  const [year, month, day] = investedDate.slice(0, 10).split('-').map(Number);
+  const end = new Date(year, (month || 1) - 1, day || 1);
+  end.setDate(end.getDate() + 365);
+  const today = new Date();
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return end < startOfToday;
+}
+
 type Props = { open: boolean; onClose: () => void; onCreated: () => void };
 
 export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
@@ -82,6 +92,20 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
   if (!open) return null;
 
   const selected = investments.find((row) => row.id === investmentId);
+  const maxPartialAmount = selected
+    ? Math.min(selected.fund_amount, selected.available_principal)
+    : 0;
+  const agreementExpired = selected ? isAgreementExpired(selected.invested_date) : false;
+
+  function clampPartialAmount(raw: string, maxAmount: number): string {
+    if (!raw) return '';
+    const numeric = Number(raw);
+    if (!Number.isFinite(numeric)) return '';
+    if (numeric > maxAmount) {
+      return Number.isInteger(maxAmount) ? String(maxAmount) : maxAmount.toFixed(2);
+    }
+    return raw;
+  }
 
   function selectCustomer(row: CustomerOption) {
     setUserId(row.user_id);
@@ -94,11 +118,12 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
     event.preventDefault();
     setError('');
     if (!userId || !selected) { setError('Select a customer and active investment.'); return; }
+    if (agreementExpired) { setError('Renew the agreement before withdrawing.'); return; }
     const numericAmount = strategy === 'full' ? selected.fund_amount : Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) { setError('Enter a valid withdrawal amount.'); return; }
     if (numericAmount > selected.fund_amount) { setError('Withdrawal amount cannot exceed the investment principal.'); return; }
-    if (strategy === 'partial' && numericAmount > selected.available_principal) {
-      setError(`Withdrawal amount cannot exceed the available principal of ${formatInr(selected.available_principal)}.`);
+    if (strategy === 'partial' && numericAmount > maxPartialAmount) {
+      setError(`Withdrawal amount cannot exceed the principal of ${formatInr(maxPartialAmount)}.`);
       return;
     }
     setSubmitting(true);
@@ -164,12 +189,25 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
                 <select value={investmentId} disabled={!userId} onChange={(e) => {
                   setInvestmentId(e.target.value);
                   const row = investments.find((item) => item.id === e.target.value);
-                  if (row && strategy === 'full') setAmount(row.fund_amount.toFixed(2));
+                  if (!row) {
+                    setAmount('');
+                    return;
+                  }
+                  if (isAgreementExpired(row.invested_date)) {
+                    setError('Renew the agreement before withdrawing.');
+                  } else {
+                    setError('');
+                  }
+                  if (strategy === 'full') {
+                    setAmount(row.fund_amount.toFixed(2));
+                    return;
+                  }
+                  setAmount((current) => clampPartialAmount(current, Math.min(row.fund_amount, row.available_principal)));
                 }}>
                   <option value="">{!userId ? 'Select a customer first' : loadingInvestments ? 'Loading active plans…' : investments.length ? 'Select active plan' : 'No active investments'}</option>
                   {investments.map((row) => (
                     <option key={row.id} value={row.id}>
-                      {row.code} · {row.name} · {row.invested_date ? formatDate(row.invested_date) : '—'} · Principal {formatInr(row.fund_amount)}
+                      {row.code} · {row.name} · {row.invested_date ? formatDate(row.invested_date) : '—'} · Principal {formatInr(row.fund_amount)}{isAgreementExpired(row.invested_date) ? ' · Agreement expired' : ''}
                     </option>
                   ))}
                 </select>
@@ -208,10 +246,16 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
                   type="number"
                   min="0.01"
                   step="0.01"
-                  max={selected?.fund_amount}
+                  max={strategy === 'partial' ? maxPartialAmount || undefined : selected?.fund_amount}
                   value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder={selected ? (strategy === 'full' ? selected.fund_amount.toFixed(2) : 'Enter partial amount') : 'Select an active plan'}
+                  onChange={(e) => {
+                    if (strategy !== 'partial' || !selected) {
+                      setAmount(e.target.value);
+                      return;
+                    }
+                    setAmount(clampPartialAmount(e.target.value, maxPartialAmount));
+                  }}
+                  placeholder={selected ? (strategy === 'full' ? selected.fund_amount.toFixed(2) : `Up to ${maxPartialAmount}`) : 'Select an active plan'}
                   disabled={!selected || strategy === 'full'}
                 />
               </label>

@@ -20,6 +20,7 @@ import {
   displayCustomerId,
   formatDate,
   formatInr,
+  formatTdsRate,
   formatLedgerType,
   formatMobile,
   formatSignedInr,
@@ -864,6 +865,7 @@ export function CustomerDetailsModal({ userId, neighbors, onClose, onNavigate }:
                             <th>INVESTMENT</th>
                             <th>CREDITED ON</th>
                             <th className="amount-cell">CAPITAL</th>
+                            <th className="amount-cell">REFERRAL %</th>
                             <th className="amount-cell">COMMISSION</th>
                             <th className="amount-cell">TDS</th>
                             <th className="amount-cell">NET CREDIT</th>
@@ -877,6 +879,7 @@ export function CustomerDetailsModal({ userId, neighbors, onClose, onNavigate }:
                               <td>{row.investment_code || '—'}</td>
                               <td>{row.credited_on ? formatDate(row.credited_on) : '—'}</td>
                               <td className="amount-cell">{formatInr(row.capital_amount)}</td>
+                              <td className="amount-cell">{formatTdsRate(row.referral_rate)}</td>
                               <td className="amount-cell">{formatInr(row.gross_bonus)}</td>
                               <td className="amount-cell">{formatInr(row.tds_amount)}</td>
                               <td className="amount-cell">{formatInr(row.net_bonus)}</td>

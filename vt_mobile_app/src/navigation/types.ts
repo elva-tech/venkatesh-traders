@@ -23,7 +23,7 @@ export type MoreStackParamList = {
   AddBankAccount: undefined;
   MyNominees: undefined;
   AddNominee: undefined;
-  Agreements: undefined;
+  Agreements: { renewInvestmentId?: string; notice?: string } | undefined;
   Earnings: undefined;
   ReferEarn: undefined;
   MyProfile: undefined;

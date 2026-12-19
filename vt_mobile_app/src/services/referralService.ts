@@ -21,10 +21,13 @@ type ReferralHistoryRow = {
   referred_name: string;
   investment_code: string | null;
   capital_amount: number;
+  referral_rate: number | null;
   net_bonus: number;
   referral_code: string;
   created_at: string;
   investment_date: string | null;
+  credited_on: string | null;
+  period_index: number | null;
 };
 
 function mapReferralStatsRow(
@@ -49,11 +52,19 @@ function mapReferralHistoryRow(row: ReferralHistoryRow): ReferralHistoryItem {
     referredName: row.referred_name?.trim() || 'Referred user',
     investmentCode: row.investment_code?.trim() || '—',
     capitalAmount: Number(row.capital_amount),
+    referralRate: Number(row.referral_rate) || 0,
     netBonus: Number(row.net_bonus),
     referralCode: row.referral_code,
     createdAt: row.created_at,
     investmentDate: row.investment_date ?? null,
+    creditedOn: row.credited_on ?? null,
+    periodIndex: Number(row.period_index) || 0,
   };
+}
+
+function parseDateOnly(value: string): Date {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  return new Date(year, (month || 1) - 1, day || 1);
 }
 
 export function normalizeReferralCodeInput(code: string): string {
@@ -221,8 +232,13 @@ export async function getReferralHistory(): Promise<ReferralHistoryItem[]> {
 /** Alias used by referral UI screens. */
 export const getReferralRewards = getReferralHistory;
 
+export function formatReferralPercent(rate: number): string {
+  const percent = Math.round((Number(rate) || 0) * 10000) / 100;
+  return Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(2)}%`;
+}
+
 export function formatReferralHistoryDate(isoDate: string): string {
-  const date = new Date(isoDate);
+  const date = isoDate.length <= 10 ? parseDateOnly(isoDate) : new Date(isoDate);
   const months = [
     'Jan',
     'Feb',
@@ -261,6 +277,12 @@ export function formatReferralStatsForDisplay(stats: ReferralStats) {
   };
 }
 
+function referralSortTime(item: ReferralHistoryItem): number {
+  const raw = item.creditedOn || item.investmentDate || item.createdAt;
+  const time = raw.length <= 10 ? parseDateOnly(raw).getTime() : Date.parse(raw);
+  return Number.isFinite(time) ? time : 0;
+}
+
 export function formatReferralHistoryForDisplay(
   items: ReferralHistoryItem[]
 ): ReferralHistoryDisplay[] {
@@ -268,18 +290,29 @@ export function formatReferralHistoryForDisplay(
     id: string;
     name: string;
     total: number;
-    months: Map<string, { label: string; total: number; investments: ReferralHistoryDisplay['months'][number]['investments'] }>;
+    latest: number;
+    months: Map<string, {
+      label: string;
+      total: number;
+      investments: Array<ReferralHistoryDisplay['months'][number]['investments'][number] & { sortTime: number }>;
+    }>;
   }>();
 
   for (const item of items) {
     const customerKey = item.referredUserId || item.referredName.trim().toLowerCase();
+    const sortTime = referralSortTime(item);
     let customer = customers.get(customerKey);
     if (!customer) {
-      customer = { id: customerKey, name: item.referredName, total: 0, months: new Map() };
+      customer = { id: customerKey, name: item.referredName, total: 0, latest: sortTime, months: new Map() };
       customers.set(customerKey, customer);
     }
+    customer.latest = Math.max(customer.latest, sortTime);
 
-    const creditedDate = new Date(item.createdAt);
+    const creditedDate = item.creditedOn
+      ? parseDateOnly(item.creditedOn)
+      : item.investmentDate
+        ? parseDateOnly(item.investmentDate)
+        : new Date(item.createdAt);
     const monthKey = `${creditedDate.getFullYear()}-${String(creditedDate.getMonth() + 1).padStart(2, '0')}`;
     let month = customer.months.get(monthKey);
     if (!month) {
@@ -294,15 +327,19 @@ export function formatReferralHistoryForDisplay(
     customer.total += reward;
     month.total += reward;
     month.investments.push({
-      id: item.id,
+      id: `${item.id}:${item.creditedOn || item.periodIndex}`,
       code: item.investmentCode || 'Investment',
       date: item.investmentDate ? formatReferralHistoryDate(item.investmentDate) : 'Date unavailable',
+      credited: item.creditedOn ? formatReferralHistoryDate(item.creditedOn) : '',
       principal: formatInr(item.capitalAmount),
+      referralRate: formatReferralPercent(item.referralRate),
       reward: `+ ${formatInr(reward)}`,
+      sortTime,
     });
   }
 
   return [...customers.values()]
+    .sort((left, right) => right.latest - left.latest || left.name.localeCompare(right.name))
     .map((customer) => ({
       id: customer.id,
       name: customer.name,
@@ -313,8 +350,9 @@ export function formatReferralHistoryForDisplay(
           id,
           label: month.label,
           totalAmount: formatInr(month.total),
-          investments: month.investments,
+          investments: [...month.investments]
+            .sort((left, right) => right.sortTime - left.sortTime)
+            .map(({ sortTime: _sortTime, ...investment }) => investment),
         })),
-    }))
-    .sort((left, right) => left.name.localeCompare(right.name));
+    }));
 }

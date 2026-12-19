@@ -14,6 +14,8 @@ export type MonthlyEarning = {
   principal: number;
   principalLabel: string;
   interestRatePercent: number;
+  /** Referral commission rate label, e.g. "2%". Empty for interest rows. */
+  referralRateLabel?: string;
   /** Gross interest for the period (before TDS). */
   interestEarned: number;
   interestEarnedLabel: string;

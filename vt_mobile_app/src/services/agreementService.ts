@@ -2,8 +2,10 @@ import { supabase } from '../lib/supabase';
 import { formatInr } from '../utils/currency';
 import { amountToIndianWords } from '../utils/amountInWords';
 import { AgreementListItem } from '../types/agreement';
-
-const AGREEMENT_DAYS = 365;
+import {
+  agreementEndDate,
+  daysUntilAgreementEnd,
+} from '../utils/agreementDates';
 
 type InvestmentRow = {
   id: string;
@@ -20,20 +22,8 @@ function parseDateOnly(value: string): Date {
   return new Date(y, (m || 1) - 1, d || 1);
 }
 
-function addDays(date: Date, days: number): Date {
-  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  next.setDate(next.getDate() + days);
-  return next;
-}
-
 function formatDateLabelFromDate(date: Date): string {
   return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
-}
-
-function daysUntil(endDate: Date, today = new Date()): number {
-  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-  return Math.ceil((end.getTime() - startOfToday.getTime()) / (24 * 60 * 60 * 1000));
 }
 
 function resolveAgreementId(row: InvestmentRow): string {
@@ -46,9 +36,10 @@ function resolveAgreementId(row: InvestmentRow): string {
 
 function mapInvestmentToAgreement(row: InvestmentRow, customerId: string): AgreementListItem {
   const fundAmount = Number(row.fund_amount) || 0;
-  const startDate = parseDateOnly(row.invested_date || row.created_at);
-  const endDate = addDays(startDate, AGREEMENT_DAYS);
-  const days = daysUntil(endDate);
+  const startValue = row.invested_date || row.created_at;
+  const startDate = parseDateOnly(startValue);
+  const endDate = agreementEndDate(startValue);
+  const days = daysUntilAgreementEnd(startValue);
   const isExpired = days < 0;
   const isActive = !isExpired;
   return {

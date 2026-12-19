@@ -6,6 +6,7 @@ import { DashboardPage } from '../pages/DashboardPage';
 import { InvestmentRequestsPage } from '../pages/InvestmentRequestsPage';
 import { InvestmentReviewPage } from '../pages/InvestmentReviewPage';
 import { AgreementRenewalReviewPage } from '../pages/AgreementRenewalReviewPage';
+import { AgreementsPage } from '../pages/AgreementsPage';
 import { LoginPage } from '../pages/LoginPage';
 import { ManagePasswordsPage } from '../pages/ManagePasswordsPage';
 import { NotificationsPage } from '../pages/NotificationsPage';
@@ -33,6 +34,7 @@ function PortalRoutes() {
         <Route path="/customers" element={<CustomersPage />} />
         <Route path="/customers/:userId" element={<CustomersPage />} />
         <Route path="/investment-requests" element={<InvestmentRequestsPage />} />
+        <Route path="/agreements" element={<AgreementsPage />} />
         <Route
           path="/investment-requests/renewal/:renewalId"
           element={<AgreementRenewalReviewPage />}

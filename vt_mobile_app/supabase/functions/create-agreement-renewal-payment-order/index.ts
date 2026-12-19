@@ -8,6 +8,7 @@ import {
   requireUser,
   razorpayAuthorization,
   razorpayKeyId,
+  renewalCheckoutUrl,
 } from '../_shared/razorpay.ts';
 
 type Body = {
@@ -17,7 +18,7 @@ type Body = {
   increment_amount?: number | null;
 };
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function samePayload(saved: Record<string, unknown>, next: { investment_id: string; mode: string; increment_amount: number | null }) {
   const savedAmount = saved.increment_amount == null ? null : Number(saved.increment_amount);
   return saved.investment_id === next.investment_id && saved.mode === next.mode && savedAmount === next.increment_amount;
@@ -89,7 +90,8 @@ Deno.serve(async (req) => {
         return jsonResponse({ already_paid:true,renewal_request_id:renewalRequestId });
       }
       return jsonResponse({ attempt_id: attempt.id, order_id: attempt.razorpay_order_id,
-        amount, currency: 'INR', key_id: await razorpayKeyId() });
+        amount, currency: 'INR', key_id: await razorpayKeyId(),
+        checkout_url: await renewalCheckoutUrl(attempt.id, attempt.razorpay_order_id) });
     }
     if (attempt?.status === 'failed') {
       const { data: claimed, error } = await admin.from('agreement_renewal_payment_attempts').update({
@@ -109,7 +111,8 @@ Deno.serve(async (req) => {
           .in('status',['creating','created']).limit(1).maybeSingle();
         if (concurrent?.status === 'created' && concurrent.razorpay_order_id) {
           return jsonResponse({ attempt_id:concurrent.id, order_id:concurrent.razorpay_order_id,
-            amount:feePaiseFromRupees(AGREEMENT_FEE_RUPEES),currency:'INR',key_id:await razorpayKeyId() });
+            amount:feePaiseFromRupees(AGREEMENT_FEE_RUPEES),currency:'INR',key_id:await razorpayKeyId(),
+            checkout_url: await renewalCheckoutUrl(concurrent.id, concurrent.razorpay_order_id) });
         }
         return jsonResponse({ error: 'Another renewal payment is being prepared. Wait and retry once.' },409);
       }
@@ -129,7 +132,8 @@ Deno.serve(async (req) => {
     }
     const { error:saveError } = await admin.from('agreement_renewal_payment_attempts').update({ status:'created',razorpay_order_id:order.id,updated_at:new Date().toISOString() }).eq('id',attempt.id).eq('status','creating');
     if (saveError) return jsonResponse({ error:'The renewal payment order could not be safely recorded. Contact support before retrying.' },500);
-    return jsonResponse({ attempt_id:attempt.id,order_id:order.id,amount,currency:'INR',key_id:await razorpayKeyId() });
+    return jsonResponse({ attempt_id:attempt.id,order_id:order.id,amount,currency:'INR',key_id:await razorpayKeyId(),
+      checkout_url: await renewalCheckoutUrl(attempt.id, order.id) });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not create renewal payment order.';
     return jsonResponse({ error:message },message.includes('Sign in') ? 401 : 400);

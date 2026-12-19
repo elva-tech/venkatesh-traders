@@ -15,8 +15,11 @@ export default function EarningCard({ earning }: Props) {
         <View style={styles.topRow}>
           <View style={styles.topLeft}>
             <Text style={styles.monthLabel}>{earning.monthLabel}</Text>
-            <Text style={styles.investmentName}>Referral reward</Text>
-            <Text style={styles.metaText}>{earning.payoutDateLabel}</Text>
+            <Text style={styles.investmentName}>{earning.investmentName}</Text>
+            <Text style={styles.metaText}>
+              {earning.investmentCode} · {earning.payoutDateLabel}
+              {earning.referralRateLabel ? ` · ${earning.referralRateLabel}` : ''}
+            </Text>
           </View>
           <View style={styles.netBadge}>
             <Text style={styles.netBadgeLabel}>Credited</Text>

@@ -86,6 +86,18 @@ export async function razorpayKeyId(): Promise<string> {
   return (await getRazorpayCredentials()).keyId;
 }
 
+export async function renewalCheckoutToken(attemptId: string, orderId: string): Promise<string> {
+  const { keySecret } = await getRazorpayCredentials();
+  return hmacSha256Hex(keySecret, `${attemptId}|${orderId}`);
+}
+
+export async function renewalCheckoutUrl(attemptId: string, orderId: string): Promise<string> {
+  const base = String(Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
+  if (!base) throw new Error('SUPABASE_URL is not configured.');
+  const token = await renewalCheckoutToken(attemptId, orderId);
+  return `${base}/functions/v1/renewal-checkout?attempt_id=${encodeURIComponent(attemptId)}&token=${encodeURIComponent(token)}`;
+}
+
 export async function refundCapturedInvestmentFee(
   paymentId: string,
   attemptId: string,

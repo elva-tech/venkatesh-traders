@@ -10,6 +10,7 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -27,6 +28,7 @@ type Props = {
   visible: boolean;
   agreement: AgreementListItem | null;
   isSubmitting: boolean;
+  notice?: string | null;
   onClose: () => void;
   onSubmit: (payload: RenewalSubmitPayload) => void;
 };
@@ -35,9 +37,11 @@ export default function RenewalRequestModal({
   visible,
   agreement,
   isSubmitting,
+  notice,
   onClose,
   onSubmit,
 }: Props) {
+  const sheetMaxHeight = Math.round(Dimensions.get('window').height * 0.82);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,15 +66,19 @@ export default function RenewalRequestModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.keyboardWrap}
         >
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <View style={[styles.sheet, { maxHeight: sheetMaxHeight }]}>
             <ScrollView
+              style={[styles.scroll, { maxHeight: sheetMaxHeight - 32 }]}
+              contentContainerStyle={styles.scrollContent}
               keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
+              nestedScrollEnabled
+              showsVerticalScrollIndicator
             >
               <View style={styles.header}>
                 <View style={styles.headerLeft}>
@@ -103,6 +111,8 @@ export default function RenewalRequestModal({
                   <Text style={styles.infoAmount}>{agreement.fundAmountLabel}</Text>
                 </View>
               </View>
+
+              {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
 
               <Text style={styles.feeNote}>
                 Agreement renewal fee: ₹1,000. The renewed period starts the day after this agreement ends, even if you renew later.
@@ -137,14 +147,14 @@ export default function RenewalRequestModal({
                   {isSubmitting ? (
                     <ActivityIndicator size="small" color="#FFFFFF" />
                   ) : (
-                    <Text style={styles.submitText}>Submit Request</Text>
+                    <Text style={styles.submitText}>Pay ₹1,000 & Renew</Text>
                   )}
                 </TouchableOpacity>
               </View>
             </ScrollView>
-          </Pressable>
+          </View>
         </KeyboardAvoidingView>
-      </Pressable>
+      </View>
     </Modal>
   );
 }
@@ -163,7 +173,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 16,
     padding: 16,
-    maxHeight: '88%',
+    width: '100%',
+  },
+  scroll: {
+    flexGrow: 0,
+  },
+  scrollContent: {
+    paddingBottom: 8,
+  },
+  noticeText: {
+    marginBottom: 12,
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 20,
   },
   header: {
     flexDirection: 'row',

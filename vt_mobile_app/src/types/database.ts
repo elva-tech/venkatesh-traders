@@ -483,9 +483,12 @@ export type Database = {
           referred_name: string;
           investment_code: string | null;
           capital_amount: number;
+          referral_rate: number;
           net_bonus: number;
           referral_code: string;
           created_at: string;
+          credited_on: string | null;
+          period_index: number;
         }[];
       };
     };
