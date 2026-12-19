@@ -1,3 +1,4 @@
+import { readPortalSession } from './authService';
 import { supabase } from '../lib/supabase';
 import { parseRpcError } from '../utils/format';
 
@@ -6,17 +7,23 @@ export type ActiveInvestmentOption = {
   code: string;
   name: string;
   fund_amount: number;
-  current_value: number;
+  invested_date: string | null;
+  available_principal: number;
   bank_account_id: string;
   bank_name: string;
   account_number: string;
 };
 
-export async function listActiveInvestmentsForCustomer(userId: string, username: string, password: string): Promise<ActiveInvestmentOption[]> {
+function portalToken(): string {
+  const token = readPortalSession()?.token;
+  if (!token) throw new Error('Sign in again to create a withdrawal request.');
+  return token;
+}
+
+export async function listActiveInvestmentsForCustomer(userId: string): Promise<ActiveInvestmentOption[]> {
   const { data, error } = await supabase.rpc('admin_list_active_investments', {
+    p_token: portalToken(),
     p_user_id: userId,
-    p_admin_username: username,
-    p_admin_password: password,
   });
   if (error) throw new Error(parseRpcError(error));
   if (!Array.isArray(data)) return [];
@@ -27,7 +34,8 @@ export async function listActiveInvestmentsForCustomer(userId: string, username:
       code: String(row.code ?? ''),
       name: String(row.name ?? 'Investment'),
       fund_amount: Number(row.fund_amount ?? 0),
-      current_value: Number(row.current_value ?? row.fund_amount ?? 0),
+      invested_date: row.invested_date ? String(row.invested_date).slice(0, 10) : null,
+      available_principal: Number(row.available_principal ?? row.fund_amount ?? 0),
       bank_account_id: String(row.bank_account_id ?? ''),
       bank_name: String(row.bank_name ?? ''),
       account_number: String(row.account_number ?? ''),
@@ -36,16 +44,13 @@ export async function listActiveInvestmentsForCustomer(userId: string, username:
 }
 
 export async function createAdminWithdrawal(input: {
-  username: string;
-  password: string;
   userId: string;
   investmentId: string;
   strategy: 'full' | 'partial';
   amount: number;
 }) {
   const { data, error } = await supabase.rpc('admin_create_withdrawal', {
-    p_admin_username: input.username,
-    p_admin_password: input.password,
+    p_token: portalToken(),
     p_user_id: input.userId,
     p_investment_id: input.investmentId,
     p_strategy: input.strategy,

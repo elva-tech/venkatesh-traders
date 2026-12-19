@@ -800,7 +800,8 @@ a {
   outline-offset: 2px;
 }
 
-.auth-card .primary-btn {
+.auth-card .primary-btn,
+.auth-card .ghost-btn {
   width: 100%;
   margin-top: 8px;
 }

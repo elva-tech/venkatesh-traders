@@ -13,7 +13,6 @@ import type { WithdrawalDecision, WithdrawalFilter, WithdrawalListRow } from '..
 import {
   formatDate,
   formatInr,
-  formatPercent,
   formatTimeIst,
   maskBankAccount,
   withdrawalStatusLabel,
@@ -36,13 +35,9 @@ function auditCopy(row: WithdrawalListRow): string {
   const amount = formatInr(row.withdrawal_amount);
   const code = row.investment_code || 'this plan';
   if (row.strategy === 'partial') {
-    return `This customer is requesting a partial withdrawal of ${amount} from their active plan ${code}. Remaining principal stays invested. ${
-      row.tds_amount > 0
-        ? `A mandatory ${formatPercent(row.tds_percent)} TDS (${formatInr(row.tds_amount)}) has been computed on the earned interest portion of this request.`
-        : 'No additional TDS applies because this request is from principal.'
-    }`;
+    return `This customer is requesting a partial withdrawal of ${amount} from their active plan ${code}. Remaining principal stays invested. Earnings are credited separately.`;
   }
-  return `This customer is requesting withdrawal of ${amount} from their active plan ${code}. A mandatory ${formatPercent(row.tds_percent)} TDS (${formatInr(row.tds_amount)}) has been computed on the earned interest portion of this request.`;
+  return `This customer is requesting a withdrawal of ${amount} from their active plan ${code}. The withdrawal amount is the investment principal. Earnings are credited separately.`;
 }
 
 function isActionable(status: WithdrawalListRow['status']): boolean {
@@ -91,6 +86,11 @@ export function WithdrawalsPage() {
         searchPlaceholder="Search customer, investment ID, bank..."
         onSearchChange={withdrawals.setSearchInput}
         onOpenMenu={onOpenMenu}
+        actions={
+          <button type="button" className="primary-btn" onClick={() => setCreateOpen(true)}>
+            + Create Withdrawal Request
+          </button>
+        }
       />
 
       {withdrawals.error ? (
@@ -117,9 +117,6 @@ export function WithdrawalsPage() {
               </button>
             ))}
           </div>
-          <button type="button" className="primary-btn" onClick={() => setCreateOpen(true)}>
-            Create Withdrawal
-          </button>
         </div>
 
         {withdrawals.isLoading ? (

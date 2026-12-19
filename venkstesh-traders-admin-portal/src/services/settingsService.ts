@@ -1,4 +1,3 @@
-import { readPortalSession } from './authService';
 import { supabase } from '../lib/supabase';
 import type { PortalSettings } from '../types/admin';
 import { parseRpcError } from '../utils/format';
@@ -31,34 +30,18 @@ function mapSettings(row: Record<string, unknown>): PortalSettings {
 }
 
 export async function getPortalSettings(): Promise<PortalSettings> {
-  const token = readPortalSession()?.token;
-  const [{ data, error }, addressResult, credentialsResult] = await Promise.all([
+  const [{ data, error }, addressResult] = await Promise.all([
     supabase.rpc('admin_get_portal_settings'),
     supabase.rpc('admin_get_support_address'),
-    token
-      ? supabase.rpc('admin_get_razorpay_credentials', { p_token: token })
-      : Promise.resolve({ data: null, error: null }),
   ]);
   if (error) {
     throw new Error(parseRpcError(error));
   }
   if (addressResult.error) throw new Error(parseRpcError(addressResult.error));
-  if (credentialsResult.error) throw new Error(parseRpcError(credentialsResult.error));
-  const settings = {
+  return {
     ...mapSettings((data ?? {}) as Record<string, unknown>),
     support_address: String(addressResult.data ?? ''),
   };
-  const credentials = (credentialsResult.data ?? null) as Record<string, unknown> | null;
-  if (credentials) {
-    settings.api_key = String(credentials.key_id ?? '');
-    settings.api_secret = String(credentials.key_secret ?? '');
-    settings.webhook_secret = String(credentials.webhook_secret ?? '');
-    settings.gateway_configured = Boolean(credentials.configured);
-    if (credentials.merchant_id != null && String(credentials.merchant_id) !== '') {
-      settings.merchant_id = String(credentials.merchant_id);
-    }
-  }
-  return settings;
 }
 
 export async function savePortalSettings(

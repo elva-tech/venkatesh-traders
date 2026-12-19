@@ -1,17 +1,16 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import { listCustomerOptions, type CustomerOption } from '../services/investmentRequestService';
 import { createAdminWithdrawal, listActiveInvestmentsForCustomer, type ActiveInvestmentOption } from '../services/adminWithdrawalCreateService';
-import { formatInr } from '../utils/format';
+import { formatDate, formatInr } from '../utils/format';
 
 type Props = { open: boolean; onClose: () => void; onCreated: () => void };
 
 export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [search, setSearch] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [userId, setUserId] = useState('');
-  const [adminUsername, setAdminUsername] = useState('');
-  const [adminPassword, setAdminPassword] = useState('');
   const [investments, setInvestments] = useState<ActiveInvestmentOption[]>([]);
   const [investmentId, setInvestmentId] = useState('');
   const [strategy, setStrategy] = useState<'full' | 'partial'>('full');
@@ -20,6 +19,7 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
   const [loading, setLoading] = useState(false);
   const [loadingInvestments, setLoadingInvestments] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -36,7 +36,7 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
   }, [open, search]);
 
   useEffect(() => {
-    if (!open || !userId || !adminUsername || !adminPassword) {
+    if (!open || !userId) {
       setInvestments([]);
       setLoadingInvestments(false);
       return;
@@ -46,7 +46,7 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
     setInvestmentId('');
     setError('');
     setLoadingInvestments(true);
-    void listActiveInvestmentsForCustomer(userId, adminUsername, adminPassword).then((rows) => {
+    void listActiveInvestmentsForCustomer(userId).then((rows) => {
       if (!active) return;
       setInvestments(rows);
       setAmount('');
@@ -54,36 +54,56 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
       if (active) setError(e instanceof Error ? e.message : 'Could not load active plans.');
     }).finally(() => { if (active) setLoadingInvestments(false); });
     return () => { active = false; };
-  }, [open, userId, adminUsername, adminPassword]);
+  }, [open, userId]);
 
   useEffect(() => {
-    if (open) {
-      setSearch('');
-      setUserId('');
-      setAdminUsername('');
-      setAdminPassword('');
-      setInvestments([]);
-      setInvestmentId('');
-      setStrategy('full');
-      setAmount('');
-      setError('');
+    if (!open) return;
+    setSearch('');
+    setMenuOpen(false);
+    setUserId('');
+    setInvestments([]);
+    setInvestmentId('');
+    setStrategy('full');
+    setAmount('');
+    setError('');
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
     }
+    window.addEventListener('mousedown', onPointer);
+    return () => window.removeEventListener('mousedown', onPointer);
   }, [open]);
 
   if (!open) return null;
 
   const selected = investments.find((row) => row.id === investmentId);
 
+  function selectCustomer(row: CustomerOption) {
+    setUserId(row.user_id);
+    setSearch(row.full_name);
+    setMenuOpen(false);
+    setError('');
+  }
+
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
-    if (!adminUsername || !adminPassword) { setError('Enter your current admin username and password.'); return; }
     if (!userId || !selected) { setError('Select a customer and active investment.'); return; }
-    const numericAmount = Number(amount);
+    const numericAmount = strategy === 'full' ? selected.fund_amount : Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) { setError('Enter a valid withdrawal amount.'); return; }
+    if (numericAmount > selected.fund_amount) { setError('Withdrawal amount cannot exceed the investment principal.'); return; }
+    if (strategy === 'partial' && numericAmount > selected.available_principal) {
+      setError(`Withdrawal amount cannot exceed the available principal of ${formatInr(selected.available_principal)}.`);
+      return;
+    }
     setSubmitting(true);
     try {
-      await createAdminWithdrawal({ username: adminUsername, password: adminPassword, userId, investmentId, strategy, amount: numericAmount });
+      await createAdminWithdrawal({ userId, investmentId, strategy, amount: numericAmount });
       onCreated();
       onClose();
     } catch (e) {
@@ -103,35 +123,70 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
         <div className="create-customer-body">
           {error ? <div className="error-box">{error}</div> : null}
           <section className="create-section">
-            <h3>Admin Verification</h3>
-            <div className="create-grid">
-              <label className="create-field"><span>Admin Username</span><input value={adminUsername} onChange={(e) => setAdminUsername(e.target.value)} autoComplete="username" placeholder="Your admin username" /></label>
-              <label className="create-field"><span>Current Admin Password</span><input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} autoComplete="current-password" placeholder="Your current admin password" /></label>
-            </div>
-          </section>
-          <section className="create-section">
             <h3>Customer and Plan</h3>
             <div className="create-grid">
               <label className="create-field">
                 <span>Customer</span>
-                <input value={search} onChange={(e) => { setSearch(e.target.value); setUserId(''); }} placeholder="Search customer by name or mobile" />
-                <select value={userId} onChange={(e) => { setUserId(e.target.value); setError(''); }}>
-                  <option value="">{loading ? 'Searching…' : 'Select customer'}</option>
-                  {customers.map((c) => <option key={c.user_id} value={c.user_id}>{c.full_name} · {c.customer_id ?? c.mobile_number}</option>)}
-                </select>
+                <div className="customer-combobox" ref={wrapRef}>
+                  <div className="customer-combobox-input">
+                    <Search size={16} />
+                    <input
+                      value={search}
+                      placeholder="Search customer by name or mobile"
+                      onFocus={() => setMenuOpen(true)}
+                      onChange={(event) => {
+                        setSearch(event.target.value);
+                        setMenuOpen(true);
+                        setUserId('');
+                        setInvestmentId('');
+                      }}
+                    />
+                    <ChevronDown size={16} />
+                  </div>
+                  {menuOpen ? (
+                    <ul className="customer-combobox-menu">
+                      {loading ? <li className="customer-combobox-empty">Searching…</li> : null}
+                      {!loading && customers.length === 0 ? <li className="customer-combobox-empty">No customers found</li> : null}
+                      {customers.map((row) => (
+                        <li key={row.user_id}>
+                          <button type="button" onClick={() => selectCustomer(row)}>
+                            <strong>{row.full_name}</strong>
+                            <small>{row.customer_id ?? '—'} · {row.mobile_number}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
               </label>
               <label className="create-field">
                 <span>Active Investment</span>
                 <select value={investmentId} disabled={!userId} onChange={(e) => {
                   setInvestmentId(e.target.value);
                   const row = investments.find((item) => item.id === e.target.value);
-                  if (row && strategy === 'full') setAmount(row.current_value.toFixed(2));
+                  if (row && strategy === 'full') setAmount(row.fund_amount.toFixed(2));
                 }}>
-                  <option value="">{!userId ? 'Select a customer first' : !adminPassword ? 'Enter admin credentials first' : loadingInvestments ? 'Loading active plans…' : investments.length ? 'Select active plan' : 'No active investments'}</option>
-                  {investments.map((row) => <option key={row.id} value={row.id}>{row.code} · {row.name} · Principal {formatInr(row.fund_amount)}</option>)}
+                  <option value="">{!userId ? 'Select a customer first' : loadingInvestments ? 'Loading active plans…' : investments.length ? 'Select active plan' : 'No active investments'}</option>
+                  {investments.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {row.code} · {row.name} · {row.invested_date ? formatDate(row.invested_date) : '—'} · Principal {formatInr(row.fund_amount)}
+                    </option>
+                  ))}
                 </select>
               </label>
             </div>
+            {selected ? (
+              <div className="create-grid">
+                <label className="create-field">
+                  <span>Investment Date</span>
+                  <input className="settings-input" value={selected.invested_date ? formatDate(selected.invested_date) : '—'} readOnly />
+                </label>
+                <label className="create-field">
+                  <span>Principal</span>
+                  <input className="settings-input" value={formatInr(selected.fund_amount)} readOnly />
+                </label>
+              </div>
+            ) : null}
           </section>
           <section className="create-section">
             <h3>Withdrawal Details</h3>
@@ -141,16 +196,24 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
                 <select value={strategy} onChange={(e) => {
                   const next = e.target.value as 'full' | 'partial';
                   setStrategy(next);
-                  setAmount(next === 'full' && selected ? selected.current_value.toFixed(2) : '');
+                  setAmount(next === 'full' && selected ? selected.fund_amount.toFixed(2) : '');
                 }}>
                   <option value="full">Full withdrawal</option>
                   <option value="partial">Partial withdrawal</option>
                 </select>
               </label>
               <label className="create-field">
-                <span>Amount (₹)</span>
-                <input type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={selected ? (strategy === 'full' ? selected.current_value.toFixed(2) : 'Enter partial amount') : 'Select an active plan'} disabled={!selected || strategy === 'full'} />
-                {selected ? <small>Principal {formatInr(selected.fund_amount)} · Current value {formatInr(selected.current_value)}</small> : null}
+                <span>Withdrawal Amount (₹)</span>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  max={selected?.fund_amount}
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder={selected ? (strategy === 'full' ? selected.fund_amount.toFixed(2) : 'Enter partial amount') : 'Select an active plan'}
+                  disabled={!selected || strategy === 'full'}
+                />
               </label>
             </div>
             {selected ? <p className="muted">Payout bank: {selected.bank_name || 'Bank on the investment'} · {selected.account_number || 'account on file'}</p> : null}
@@ -158,7 +221,7 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
         </div>
         <footer className="create-customer-footer">
           <button type="button" className="ghost-btn" onClick={onClose} disabled={submitting}>Cancel</button>
-          <button type="submit" className="gold-btn create-submit-btn" disabled={submitting}>{submitting ? 'Creating…' : 'Create Request'}</button>
+          <button type="submit" className="gold-btn create-submit-btn" disabled={submitting}>{submitting ? 'Creating…' : 'Create Withdrawal Request'}</button>
         </footer>
       </form>
     </div>

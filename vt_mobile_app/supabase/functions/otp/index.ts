@@ -15,7 +15,9 @@ type OtpAction =
   | 'verify'
   | 'resetPassword'
   | 'completePasswordReset';
-type OtpMode = 'registration' | 'recovery' | 'forgotPassword';
+type OtpMode = 'registration' | 'recovery' | 'forgotPassword' | 'adminForgotPassword';
+
+const ADMIN_RECOVERY_PHONE = '918123852228';
 
 type OtpRequestBody = {
   action?: OtpAction;
@@ -277,6 +279,75 @@ Deno.serve(async (req) => {
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
     const body = (await req.json()) as OtpRequestBody;
     const action = body.action;
+
+    if (body.mode === 'adminForgotPassword') {
+      if (!action || !['send', 'resend', 'verify', 'completePasswordReset'].includes(action)) {
+        return json({ success: false, message: 'Invalid OTP action.' }, 400);
+      }
+
+      if (action === 'send' || action === 'resend') {
+        const providerResult = await callOtpProvider(action, ADMIN_RECOVERY_PHONE);
+        if (!providerResult.success) {
+          return json({
+            success: false,
+            message: providerResult.message ?? `Failed to ${action} OTP.`,
+          });
+        }
+        return json({
+          success: true,
+          message: providerResult.message ?? 'OTP sent successfully',
+          expiresIn: providerResult.expiresIn ?? 300,
+          maskedPhone: '+91 81238XXXXX',
+        });
+      }
+
+      if (action === 'verify') {
+        const otp = body.otp?.trim();
+        if (!otp || !/^\d{6}$/.test(otp)) {
+          return json({ success: false, message: 'Please enter a valid 6-digit OTP.' }, 400);
+        }
+        const providerResult = await callOtpProvider('verify', ADMIN_RECOVERY_PHONE, otp);
+        if (!providerResult.success) {
+          return json({
+            success: false,
+            message: providerResult.message ?? 'OTP verification failed.',
+          });
+        }
+        const resetToken = createResetToken();
+        const { error: storeError } = await supabaseAdmin.rpc('admin_store_password_reset', {
+          p_token_hash: await hashResetToken(resetToken),
+        });
+        if (storeError) {
+          return json({ success: false, message: 'OTP verified but password reset could not start.' }, 500);
+        }
+        return json({
+          success: true,
+          resetToken,
+          message: providerResult.message ?? 'OTP verified successfully.',
+        });
+      }
+
+      const resetToken = body.resetToken?.trim() ?? '';
+      const newPassword = body.newPassword ?? '';
+      if (!resetToken) {
+        return json({ success: false, message: 'Password reset not authorized. Verify OTP first.' }, 403);
+      }
+      if (newPassword.length < 4) {
+        return json({ success: false, message: 'New password must be at least 4 characters.' }, 400);
+      }
+      const { error: resetError } = await supabaseAdmin.rpc('admin_complete_password_reset', {
+        p_token_hash: await hashResetToken(resetToken),
+        p_new_password: newPassword,
+      });
+      if (resetError) {
+        return json({
+          success: false,
+          message: resetError.message ?? 'Failed to update password.',
+        }, 400);
+      }
+      return json({ success: true, message: 'Password updated successfully.' });
+    }
+
     const mode = normalizeOtpMode(body.mode);
 
     if (

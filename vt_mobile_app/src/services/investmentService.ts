@@ -127,7 +127,7 @@ export async function getActiveInvestmentsForWithdrawal(
 
   const { data, error } = await supabase
     .from('investments')
-    .select('id, code, request_id, name, fund_amount, total_earnings, current_value')
+    .select('id, code, request_id, name, fund_amount, total_earnings, current_value, invested_date, created_at')
     .eq('user_id', userId)
     .eq('status', 'Active')
     .order('created_at', { ascending: false });
@@ -143,10 +143,7 @@ export async function getActiveInvestmentsForWithdrawal(
     .map((row) => {
       const principal = Number(row.fund_amount);
       const totalEarnings = Number(row.total_earnings ?? 0);
-      const withdrawalAmount =
-        row.current_value != null
-          ? Number(row.current_value)
-          : principal + totalEarnings;
+      const withdrawalAmount = principal;
       const open = openByInvestment.get(row.id) ?? {
         openPartialAmount: 0,
         hasOpenFullWithdrawal: false,
@@ -155,6 +152,18 @@ export async function getActiveInvestmentsForWithdrawal(
         0,
         principal - open.openPartialAmount
       );
+      const investedDate = String(
+        (row as { invested_date?: string | null; created_at?: string | null }).invested_date ||
+          (row as { created_at?: string | null }).created_at ||
+          ''
+      ).slice(0, 10);
+      const investedLabel = investedDate
+        ? new Date(`${investedDate}T00:00:00`).toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          })
+        : '—';
 
       return {
         id: row.id,
@@ -162,7 +171,7 @@ export async function getActiveInvestmentsForWithdrawal(
         name: row.name,
         label: `${
           (row as { request_id?: string | null }).request_id?.trim() || row.code
-        } · ${row.name}`,
+        } · ${row.name} · ${investedLabel} · Principal ₹${principal.toLocaleString('en-IN')}`,
         principal,
         totalEarnings,
         withdrawalAmount,
@@ -225,7 +234,7 @@ export async function getActiveInvestmentForUser(
   const { data, error } = await supabase
     .from('investments')
     .select(
-      'id, code, request_id, name, fund_amount, total_earnings, current_value, status'
+      'id, code, request_id, name, fund_amount, total_earnings, current_value, status, invested_date, created_at'
     )
     .eq('user_id', userId)
     .eq('id', investmentId)
@@ -248,19 +257,24 @@ export async function getActiveInvestmentForUser(
 
   const principal = Number(data.fund_amount);
   const totalEarnings = Number(data.total_earnings ?? 0);
-  const withdrawalAmount =
-    data.current_value != null
-      ? Number(data.current_value)
-      : principal + totalEarnings;
+  const withdrawalAmount = principal;
 
   const displayCode =
     (data as { request_id?: string | null }).request_id?.trim() || data.code;
+  const investedDate = String(data.invested_date || data.created_at || '').slice(0, 10);
+  const investedLabel = investedDate
+    ? new Date(`${investedDate}T00:00:00`).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
+    : '—';
 
   return {
     id: data.id,
     code: displayCode,
     name: data.name,
-    label: `${displayCode} · ${data.name}`,
+    label: `${displayCode} · ${data.name} · ${investedLabel} · Principal ₹${principal.toLocaleString('en-IN')}`,
     principal,
     totalEarnings,
     withdrawalAmount,

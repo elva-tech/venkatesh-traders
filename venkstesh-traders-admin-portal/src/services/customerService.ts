@@ -214,7 +214,9 @@ export async function getCustomerDetails(userId: string): Promise<CustomerDetail
         })
       : [],
     transactions: Array.isArray(payload.transactions)
-      ? payload.transactions.map((row) => mapLedger(row as Record<string, unknown>))
+      ? payload.transactions
+          .map((row) => mapLedger(row as Record<string, unknown>))
+          .filter((row) => row.transaction_type === 'instant_credit' || row.transaction_type === 'withdrawal')
       : [],
     withdrawals: Array.isArray(financial.withdrawals)
       ? financial.withdrawals.map((row) => mapWithdrawal(row as Record<string, unknown>))

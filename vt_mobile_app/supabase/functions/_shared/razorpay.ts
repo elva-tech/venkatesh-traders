@@ -70,16 +70,9 @@ export type RazorpayCredentials = {
 };
 
 export async function getRazorpayCredentials(): Promise<RazorpayCredentials> {
-  let stored: Record<string, unknown> = {};
-  try {
-    const { data, error } = await createAdminClient().rpc('internal_get_razorpay_credentials');
-    if (!error && data && typeof data === 'object') stored = data as Record<string, unknown>;
-  } catch {
-    // Before migration 063 is applied, continue using the existing Supabase secrets.
-  }
-  const keyId = String(stored.key_id ?? Deno.env.get('RAZORPAY_KEY_ID') ?? '');
-  const keySecret = String(stored.key_secret ?? Deno.env.get('RAZORPAY_KEY_SECRET') ?? '');
-  const webhookSecret = String(stored.webhook_secret ?? Deno.env.get('RAZORPAY_WEBHOOK_SECRET') ?? '');
+  const keyId = String(Deno.env.get('RAZORPAY_KEY_ID') ?? '');
+  const keySecret = String(Deno.env.get('RAZORPAY_KEY_SECRET') ?? '');
+  const webhookSecret = String(Deno.env.get('RAZORPAY_WEBHOOK_SECRET') ?? '');
   if (!keyId || !keySecret) throw new Error('Razorpay API credentials are not configured.');
   return { keyId, keySecret, webhookSecret };
 }

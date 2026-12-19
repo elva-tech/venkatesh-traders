@@ -356,7 +356,7 @@ export function InvestmentReviewPage() {
                   </strong>
                 </div>
                 <div className="detail-field">
-                  <span>FUNDING AMOUNT</span>
+                  <span>PRINCIPAL</span>
                   <strong>{formatInr(detail.fund_amount)}</strong>
                 </div>
                 <div className="detail-field">

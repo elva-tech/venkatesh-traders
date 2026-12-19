@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   Pressable,
   ActivityIndicator,
-  TextInput,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
@@ -17,7 +16,6 @@ import {
   AgreementListItem,
   AgreementRenewalMode,
 } from '../types/agreement';
-import { formatInr, parseInrInput } from '../utils/currency';
 import { colors, spacing } from '../theme/colors';
 
 export type RenewalSubmitPayload = {
@@ -40,27 +38,13 @@ export default function RenewalRequestModal({
   onClose,
   onSubmit,
 }: Props) {
-  const [mode, setMode] = useState<AgreementRenewalMode>('same_amount');
-  const [incrementText, setIncrementText] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (visible) {
-      setMode('same_amount');
-      setIncrementText('');
       setErrorMessage(null);
     }
   }, [visible, agreement?.id]);
-
-  const incrementAmount = useMemo(
-    () => parseInrInput(incrementText),
-    [incrementText]
-  );
-
-  const proposedPrincipal = useMemo(() => {
-    if (!agreement) return 0;
-    return agreement.fundAmount + (Number.isFinite(incrementAmount) ? incrementAmount : 0);
-  }, [agreement, incrementAmount]);
 
   if (!agreement) {
     return null;
@@ -68,17 +52,7 @@ export default function RenewalRequestModal({
 
   const handleSubmit = () => {
     setErrorMessage(null);
-
-    if (mode === 'increase') {
-      if (!incrementText.trim() || !Number.isFinite(incrementAmount) || incrementAmount <= 0) {
-        setErrorMessage('Enter a valid amount to add to your principal.');
-        return;
-      }
-      onSubmit({ mode, incrementAmount });
-      return;
-    }
-
-    onSubmit({ mode, incrementAmount: null });
+    onSubmit({ mode: 'same_amount', incrementAmount: null });
   };
 
   return (
@@ -134,105 +108,9 @@ export default function RenewalRequestModal({
                 Agreement renewal fee: ₹1,000. The renewed period starts the day after this agreement ends, even if you renew later.
               </Text>
 
-              <TouchableOpacity
-                style={[
-                  styles.option,
-                  mode === 'same_amount' && styles.optionSelected,
-                ]}
-                activeOpacity={0.8}
-                onPress={() => {
-                  setMode('same_amount');
-                  setErrorMessage(null);
-                }}
-                disabled={isSubmitting}
-              >
-                <View
-                  style={[
-                    styles.radio,
-                    mode === 'same_amount' && styles.radioSelected,
-                  ]}
-                >
-                  {mode === 'same_amount' ? (
-                    <View style={styles.radioDot} />
-                  ) : null}
-                </View>
-                <Text style={styles.optionText}>Renew with same amount</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.option,
-                  mode === 'increase' && styles.optionSelected,
-                ]}
-                activeOpacity={0.8}
-                onPress={() => {
-                  setMode('increase');
-                  setErrorMessage(null);
-                }}
-                disabled={isSubmitting}
-              >
-                <View
-                  style={[
-                    styles.radio,
-                    mode === 'increase' && styles.radioSelected,
-                  ]}
-                >
-                  {mode === 'increase' ? <View style={styles.radioDot} /> : null}
-                </View>
-                <Text style={styles.optionText}>Increase investment amount</Text>
-              </TouchableOpacity>
-
-              {mode === 'increase' ? (
-                <View style={styles.increaseSection}>
-                  <Text style={styles.inputLabel}>Additional principal</Text>
-                  <View style={styles.inputWrap}>
-                    <Text style={styles.currencyPrefix}>₹</Text>
-                    <TextInput
-                      style={styles.input}
-                      value={incrementText}
-                      onChangeText={(text) => {
-                        setIncrementText(text.replace(/[^\d.]/g, ''));
-                        setErrorMessage(null);
-                      }}
-                      placeholder="Enter amount to add"
-                      placeholderTextColor={colors.textMuted}
-                      keyboardType="decimal-pad"
-                      editable={!isSubmitting}
-                    />
-                  </View>
-
-                  {incrementAmount > 0 ? (
-                    <View style={styles.summaryCard}>
-                      <Text style={styles.summaryHeading}>Proposed principal</Text>
-                      <View style={styles.summaryRow}>
-                        <Text style={styles.summaryLabel}>Current principal</Text>
-                        <Text style={styles.summaryValue}>
-                          {formatInr(agreement.fundAmount)}
-                        </Text>
-                      </View>
-                      <View style={styles.summaryRow}>
-                        <Text style={styles.summaryLabel}>Increment</Text>
-                        <Text style={styles.summaryIncrement}>
-                          + {formatInr(incrementAmount)}
-                        </Text>
-                      </View>
-                      <View style={styles.summaryDivider} />
-                      <View style={styles.summaryRow}>
-                        <Text style={styles.summaryTotalLabel}>
-                          Total principal
-                        </Text>
-                        <Text style={styles.summaryTotalValue}>
-                          {formatInr(proposedPrincipal)}
-                        </Text>
-                      </View>
-                    </View>
-                  ) : (
-                    <Text style={styles.hintText}>
-                      Enter how much you want to add to your current principal.
-                    </Text>
-                  )}
-                </View>
-              ) : null}
+              <Text style={styles.hintText}>
+                Renewal continues with the current principal of {agreement.fundAmountLabel}.
+              </Text>
 
               {errorMessage ? (
                 <Text style={styles.errorText}>{errorMessage}</Text>

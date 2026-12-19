@@ -83,7 +83,7 @@ export default function CreateWithdrawalRequestScreen({ navigation }: Props) {
     if (isPartial) {
       return partialAmountInput;
     }
-    return formatInrPlain(selectedFund.withdrawalAmount);
+    return formatInrPlain(selectedFund.principal);
   }, [isPartial, partialAmountInput, selectedFund]);
 
   const partialAmountHint = useMemo(() => {
@@ -271,11 +271,18 @@ export default function CreateWithdrawalRequestScreen({ navigation }: Props) {
           );
           return;
         }
-        withdrawalAmount = activeInvestment.withdrawalAmount;
+        withdrawalAmount = activeInvestment.principal;
         if (!withdrawalAmount || withdrawalAmount <= 0) {
           Alert.alert(
             'Invalid amount',
             'Withdrawal amount must be greater than zero.'
+          );
+          return;
+        }
+        if (withdrawalAmount > activeInvestment.principal) {
+          Alert.alert(
+            'Invalid amount',
+            'Withdrawal amount cannot exceed the investment principal.'
           );
           return;
         }

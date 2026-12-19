@@ -6,8 +6,6 @@ import { usePortalSettings } from '../hooks/usePortalSettings';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import type { PortalSettings } from '../types/admin';
 import { PasswordInput } from '../components/PasswordInput';
-import { readPortalSession } from '../services/authService';
-import { saveGatewayCredentials } from '../services/settingsService';
 
 type FormState = Omit<PortalSettings, 'updated_at' | 'api_key_masked' | 'gateway_configured' | 'webhook_secret'>;
 
@@ -51,7 +49,7 @@ export function SettingsPage() {
     min: '',
     max: '',
   });
-  const [gatewayAuth, setGatewayAuth] = useState({ username: '', password: '', webhookSecret: '' });
+  const [gatewayAuth, setGatewayAuth] = useState({ username: '', password: '' });
 
   useEffect(() => {
     if (!portal.settings) {
@@ -76,10 +74,6 @@ export function SettingsPage() {
       min: formatAmountInput(portal.settings.min_investment_amount),
       max: formatAmountInput(portal.settings.max_investment_amount),
     });
-    setGatewayAuth((prev) => ({
-      ...prev,
-      webhookSecret: portal.settings?.webhook_secret ?? '',
-    }));
   }, [portal.settings]);
 
   function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -89,32 +83,8 @@ export function SettingsPage() {
   async function onSave(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      const loaded = portal.settings;
-      const credentialsChanged = Boolean(
-        loaded &&
-          (form.api_key.trim() !== loaded.api_key ||
-            form.api_secret !== loaded.api_secret ||
-            gatewayAuth.webhookSecret !== loaded.webhook_secret ||
-            form.merchant_id.trim() !== loaded.merchant_id.trim())
-      );
       if (!gatewayAuth.username.trim() || !gatewayAuth.password) {
         throw new Error('Enter your current admin username and password to save settings.');
-      }
-      if (
-        credentialsChanged &&
-        (!form.api_key.trim() || !form.api_secret.trim() || !gatewayAuth.webhookSecret)
-      ) {
-        throw new Error('To change Razorpay, enter the API key, API secret, webhook secret, current admin username and password.');
-      }
-      if (credentialsChanged) {
-        await saveGatewayCredentials({
-          username: gatewayAuth.username,
-          password: gatewayAuth.password,
-          keyId: form.api_key.trim(),
-          keySecret: form.api_secret,
-          webhookSecret: gatewayAuth.webhookSecret,
-          merchantId: form.merchant_id,
-        });
       }
       await portal.save({
         ...form,
@@ -122,7 +92,7 @@ export function SettingsPage() {
         max_investment_amount: parseAmountInput(amountText.max),
         api_key_masked: portal.settings?.api_key_masked ?? '',
         gateway_configured: portal.settings?.gateway_configured ?? false,
-        webhook_secret: gatewayAuth.webhookSecret,
+        webhook_secret: portal.settings?.webhook_secret ?? '',
         // Unused in product flows — keep existing DB values so save RPC stays valid.
         max_single_transaction:
           portal.settings?.max_single_transaction ?? form.max_single_transaction,
@@ -142,7 +112,7 @@ export function SettingsPage() {
         return;
       }
       await portal.reset({ username: gatewayAuth.username, password: gatewayAuth.password });
-      setGatewayAuth({ username: '', password: '', webhookSecret: '' });
+      setGatewayAuth({ username: '', password: '' });
     } catch {
       /* error banner already set */
     }
@@ -152,7 +122,7 @@ export function SettingsPage() {
     <>
       <AppHeader
         title="Settings"
-        subtitle="Configure platform defaults, payment gateway, and operational settings."
+        subtitle="Configure platform defaults and operational settings."
         onOpenMenu={onOpenMenu}
       />
 
@@ -253,60 +223,6 @@ export function SettingsPage() {
               </label>
             </div>
 
-            <h3>Primary Gateway</h3>
-
-            <label className="settings-field">
-              <span>Gateway Provider</span>
-              <input
-                className="settings-input"
-                value="Razorpay"
-                readOnly
-              />
-            </label>
-
-            <label className="settings-field">
-              <span>Merchant ID</span>
-              <input
-                className="settings-input"
-                value={form.merchant_id}
-                onChange={(event) => updateField('merchant_id', event.target.value)}
-              />
-            </label>
-
-            <label className="settings-field">
-              <span>Razorpay API Key</span>
-              <input
-                className="settings-input"
-                autoComplete="off"
-                value={form.api_key}
-                onChange={(event) => updateField('api_key', event.target.value)}
-                placeholder={portal.settings?.gateway_configured ? '' : 'No key saved yet'}
-              />
-            </label>
-
-            <label className="settings-field">
-              <span>API Secret</span>
-              <PasswordInput
-                className="settings-input"
-                autoComplete="off"
-                defaultVisible
-                value={form.api_secret}
-                onChange={(event) => updateField('api_secret', event.target.value)}
-                placeholder={portal.settings?.gateway_configured ? '' : 'No secret saved yet'}
-              />
-            </label>
-
-            <label className="settings-field">
-              <span>Webhook Signing Secret</span>
-              <PasswordInput
-                className="settings-input"
-                autoComplete="off"
-                defaultVisible
-                value={gatewayAuth.webhookSecret}
-                onChange={(event) => setGatewayAuth((prev) => ({ ...prev, webhookSecret: event.target.value }))}
-                placeholder={portal.settings?.webhook_secret ? '' : 'No webhook secret saved yet'}
-              />
-            </label>
             <label className="settings-field">
               <span>Current Admin Username (required to save settings)</span>
               <input
@@ -327,10 +243,6 @@ export function SettingsPage() {
                 placeholder="Current admin password"
               />
             </label>
-            <p className="muted">The key, secret, and webhook secret shown here are the ones currently used for payments. Saving other settings leaves these unchanged. Only live Razorpay keys are accepted, and an account change is blocked while an investment payment is still open.</p>
-            {!readPortalSession()?.token ? <p className="muted">Sign out and sign in again to load the saved Razorpay key and secret.</p> : null}
-            {readPortalSession()?.token && !portal.settings?.gateway_configured ? <p className="muted">No key is saved in Settings yet. Payments still use the Supabase function secrets, which are not shown here.</p> : null}
-
             <div className="settings-actions">
               <button type="submit" className="primary-btn settings-save" disabled={portal.isSaving}>
                 {portal.isSaving ? 'Saving…' : 'Save Changes'}
