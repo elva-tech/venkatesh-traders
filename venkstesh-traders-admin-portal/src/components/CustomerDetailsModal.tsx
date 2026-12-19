@@ -519,6 +519,10 @@ export function CustomerDetailsModal({ userId, neighbors, onClose, onNavigate }:
                       <span>NET INTEREST EARNED</span>
                       <strong>{formatInr(data.summary.returns_earned)}</strong>
                     </div>
+                    <div>
+                      <span>REFERRAL EARNINGS</span>
+                      <strong>{formatInr(data.referral_earnings.reduce((sum, row) => sum + row.net_bonus, 0))}</strong>
+                    </div>
                   </div>
                 </article>
               </div>
@@ -789,13 +793,25 @@ export function CustomerDetailsModal({ userId, neighbors, onClose, onNavigate }:
             ) : null}
 
             {tab === 'interest' ? (
-              <article className="detail-card">
+              <div className="detail-stack">
+                <article className="detail-card">
                 <h3>Monthly earnings</h3>
-                {data.monthly_earnings.length > 0 ? (
+                {data.monthly_earnings.length > 0 || data.referral_earnings.length > 0 ? (
                   <div className="summary-grid" style={{ marginBottom: 14 }}>
                     <div>
-                      <span>TOTAL EARNINGS (NET CREDIT)</span>
+                      <span>INTEREST EARNINGS (NET CREDIT)</span>
                       <strong>{formatInr(data.monthly_earnings.reduce((sum, row) => sum + row.net_payout, 0))}</strong>
+                    </div>
+                    <div>
+                      <span>REFERRAL EARNINGS (NET)</span>
+                      <strong>{formatInr(data.referral_earnings.reduce((sum, row) => sum + row.net_bonus, 0))}</strong>
+                    </div>
+                    <div>
+                      <span>TOTAL EARNINGS</span>
+                      <strong>{formatInr(
+                        data.monthly_earnings.reduce((sum, row) => sum + row.net_payout, 0)
+                        + data.referral_earnings.reduce((sum, row) => sum + row.net_bonus, 0)
+                      )}</strong>
                     </div>
                   </div>
                 ) : null}
@@ -810,9 +826,9 @@ export function CustomerDetailsModal({ userId, neighbors, onClose, onNavigate }:
                           <th>PERIOD</th>
                           <th>INVESTED DATE</th>
                           <th>SCHEDULED CREDIT</th>
-                          <th>INTEREST</th>
-                          <th>TDS</th>
-                          <th>NET CREDIT</th>
+                          <th className="amount-cell">INTEREST</th>
+                          <th className="amount-cell">TDS</th>
+                          <th className="amount-cell">NET CREDIT</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -822,9 +838,9 @@ export function CustomerDetailsModal({ userId, neighbors, onClose, onNavigate }:
                             <td>{row.period_index}</td>
                             <td>{formatDate(row.invested_date)}</td>
                             <td>{formatDate(row.credit_date)}</td>
-                            <td>{formatInr(row.gross_interest)}</td>
-                            <td>{formatInr(row.tds_amount)}</td>
-                            <td>{formatInr(row.net_payout)}</td>
+                            <td className="amount-cell">{formatInr(row.gross_interest)}</td>
+                            <td className="amount-cell">{formatInr(row.tds_amount)}</td>
+                            <td className="amount-cell">{formatInr(row.net_payout)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -835,6 +851,44 @@ export function CustomerDetailsModal({ userId, neighbors, onClose, onNavigate }:
                   Interest is shown per completed 30-day period. Credit dates are scheduled from the investment payout day; they are not bank settlement confirmations.
                 </p>
               </article>
+                <article className="detail-card">
+                  <h3>Referral earnings</h3>
+                  {data.referral_earnings.length === 0 ? (
+                    <EmptyState title="No referral earnings" message="Referral commission appears here when this customer has referred an investment." />
+                  ) : (
+                    <div style={{ overflowX: 'auto' }}>
+                      <table className="ledger-table">
+                        <thead>
+                          <tr>
+                            <th>REFERRED CUSTOMER</th>
+                            <th>INVESTMENT</th>
+                            <th>CREDITED ON</th>
+                            <th className="amount-cell">CAPITAL</th>
+                            <th className="amount-cell">COMMISSION</th>
+                            <th className="amount-cell">TDS</th>
+                            <th className="amount-cell">NET CREDIT</th>
+                            <th>STATUS</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.referral_earnings.map((row) => (
+                            <tr key={row.id}>
+                              <td>{row.referred_name}</td>
+                              <td>{row.investment_code || '—'}</td>
+                              <td>{row.credited_on ? formatDate(row.credited_on) : '—'}</td>
+                              <td className="amount-cell">{formatInr(row.capital_amount)}</td>
+                              <td className="amount-cell">{formatInr(row.gross_bonus)}</td>
+                              <td className="amount-cell">{formatInr(row.tds_amount)}</td>
+                              <td className="amount-cell">{formatInr(row.net_bonus)}</td>
+                              <td>{row.status || '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </article>
+              </div>
             ) : null}
           </>
         )}

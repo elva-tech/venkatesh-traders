@@ -153,6 +153,18 @@ export type CustomerWithdrawalRow = {
   status: string;
 };
 
+export type CustomerReferralEarningRow = {
+  id: string;
+  referred_name: string;
+  investment_code: string | null;
+  capital_amount: number;
+  gross_bonus: number;
+  tds_amount: number;
+  net_bonus: number;
+  status: string;
+  credited_on: string;
+};
+
 export type CustomerMonthlyEarningRow = {
   id: string;
   investment_id: string;
@@ -183,6 +195,7 @@ export type CustomerDetails = {
   transactions: CustomerLedgerRow[];
   withdrawals: CustomerWithdrawalRow[];
   monthly_earnings: CustomerMonthlyEarningRow[];
+  referral_earnings: CustomerReferralEarningRow[];
 };
 
 export type CustomerDetailsTab = 'profile' | 'banks' | 'investments' | 'withdrawals' | 'interest' | 'transactions';

@@ -142,7 +142,7 @@ export function WithdrawalsPage() {
                   <th>CUSTOMER NAME</th>
                   <th>INVESTMENT ID</th>
                   <th>AVAILABLE PRINCIPAL</th>
-                  <th>REQUESTED AMT</th>
+                  <th>PRINCIPAL</th>
                   <th>TDS/CHARGES</th>
                   <th>NET PAYOUT</th>
                   <th>TARGET BANK</th>

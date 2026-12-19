@@ -939,7 +939,7 @@ a {
 }
 
 .customer-modal {
-  width: min(820px, 100%);
+  width: min(1080px, 100%);
   max-height: min(92vh, 900px);
   overflow: auto;
   background: #f7f8fb;
@@ -1192,13 +1192,25 @@ a {
   font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--text-muted);
-  padding: 8px 0;
+  padding: 8px 14px 8px 0;
+  white-space: nowrap;
 }
 
 .ledger-table td {
-  padding: 12px 0;
+  padding: 12px 14px 12px 0;
   border-top: 1px solid var(--border);
   font-size: 14px;
+  white-space: nowrap;
+}
+
+.ledger-table th:last-child,
+.ledger-table td:last-child {
+  padding-right: 0;
+}
+
+.ledger-table .amount-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .ledger-table .credit {

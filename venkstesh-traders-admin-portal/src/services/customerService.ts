@@ -5,6 +5,7 @@ import type {
   CustomerInvestmentRow,
   CustomerLedgerRow,
   CustomerMonthlyEarningRow,
+  CustomerReferralEarningRow,
   CustomerWithdrawalRow,
   CustomerListParams,
   CustomerListResult,
@@ -152,6 +153,20 @@ function mapWithdrawal(row: Record<string, unknown>): CustomerWithdrawalRow {
   };
 }
 
+function mapReferralEarning(row: Record<string, unknown>): CustomerReferralEarningRow {
+  return {
+    id: String(row.id ?? ''),
+    referred_name: String(row.referred_name ?? 'Referred customer'),
+    investment_code: row.investment_code ? String(row.investment_code) : null,
+    capital_amount: asNumber(row.capital_amount),
+    gross_bonus: asNumber(row.gross_bonus),
+    tds_amount: asNumber(row.tds_amount),
+    net_bonus: asNumber(row.net_bonus),
+    status: String(row.status ?? ''),
+    credited_on: String(row.credited_on ?? ''),
+  };
+}
+
 function mapMonthlyEarning(row: Record<string, unknown>): CustomerMonthlyEarningRow {
   return {
     id: String(row.id ?? ''),
@@ -223,6 +238,9 @@ export async function getCustomerDetails(userId: string): Promise<CustomerDetail
       : [],
     monthly_earnings: Array.isArray(financial.monthly_earnings)
       ? financial.monthly_earnings.map((row) => mapMonthlyEarning(row as Record<string, unknown>))
+      : [],
+    referral_earnings: Array.isArray(financial.referral_earnings)
+      ? financial.referral_earnings.map((row) => mapReferralEarning(row as Record<string, unknown>))
       : [],
   };
 }
