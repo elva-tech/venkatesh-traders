@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Switch,
   Alert,
   ActivityIndicator,
 } from 'react-native';
@@ -22,7 +21,6 @@ type Props = MoreStackScreenProps<'Settings'>;
 export default function SettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { session, clearOtpFlow } = useAuth();
-  const [pushEnabled, setPushEnabled] = useState(true);
   const [isStartingMpinChange, setIsStartingMpinChange] = useState(false);
   const [isStartingPasswordChange, setIsStartingPasswordChange] =
     useState(false);
@@ -158,34 +156,6 @@ export default function SettingsScreen({ navigation }: Props) {
                 <Text style={styles.updateBtnText}>Update</Text>
               )}
             </TouchableOpacity>
-          </View>
-        </View>
-
-        <Text style={styles.sectionHeading}>PREFERENCES</Text>
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <View style={styles.iconCircle}>
-              <Ionicons
-                name="notifications-outline"
-                size={18}
-                color={colors.primarySoft}
-              />
-            </View>
-
-            
-            <View style={styles.rowText}>
-              <Text style={styles.rowTitle}>Push Notifications</Text>
-              <Text style={styles.rowSubtitle}>
-                Receive updates about your fund management
-              </Text>
-            </View>
-            <Switch
-              value={pushEnabled}
-              onValueChange={setPushEnabled}
-              trackColor={{ false: '#D0D5DD', true: colors.primarySoft }}
-              thumbColor="#FFFFFF"
-              ios_backgroundColor="#D0D5DD"
-            />
           </View>
         </View>
 

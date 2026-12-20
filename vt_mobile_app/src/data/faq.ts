@@ -239,7 +239,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: 'security-3',
         question: 'How do I enable or disable push notifications?',
         answer:
-          'Go to More → Settings → Push Notifications to toggle alerts about fund updates, withdrawal status, and other account activity.',
+          'Notification alerts for this app are controlled from your phone’s notification settings.',
       },
       {
         id: 'security-4',
