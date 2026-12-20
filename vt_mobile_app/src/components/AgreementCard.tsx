@@ -41,10 +41,10 @@ export default function AgreementCard({
           <Text
             style={[
               styles.statusText,
-              agreement.isExpired ? styles.statusExpired : styles.statusActive,
+              agreement.isClosed || agreement.isExpired ? styles.statusExpired : styles.statusActive,
             ]}
           >
-            {agreement.isExpired ? 'Expired' : 'Active'}
+            {agreement.isClosed ? 'Closed' : agreement.isExpired ? 'Expired' : 'Active'}
           </Text>
         </View>
         <View style={styles.amountCol}>
@@ -75,7 +75,7 @@ export default function AgreementCard({
             style={[
               styles.metaValue,
               agreement.showRenewalUpcoming && styles.metaValueUrgent,
-              agreement.isExpired && styles.metaValueMuted,
+              (agreement.isClosed || agreement.isExpired) && styles.metaValueMuted,
             ]}
           >
             {agreement.renewalInLabel}
@@ -83,14 +83,16 @@ export default function AgreementCard({
         </View>
       </View>
 
-      <TouchableOpacity
-        style={styles.renewBtn}
-        activeOpacity={0.85}
-        onPress={() => onRequestRenewal(agreement)}
-      >
-        <Ionicons name="refresh" size={18} color="#FFFFFF" />
-        <Text style={styles.renewBtnText}>{agreement.isExpired ? 'Renew Agreement' : 'Request Renewal'}</Text>
-      </TouchableOpacity>
+      {agreement.isClosed ? null : (
+        <TouchableOpacity
+          style={styles.renewBtn}
+          activeOpacity={0.85}
+          onPress={() => onRequestRenewal(agreement)}
+        >
+          <Ionicons name="refresh" size={18} color="#FFFFFF" />
+          <Text style={styles.renewBtnText}>{agreement.isExpired ? 'Renew Agreement' : 'Request Renewal'}</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }

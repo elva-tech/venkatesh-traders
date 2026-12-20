@@ -26,6 +26,11 @@ Deno.serve(async (req) => {
     if (attempt.status === 'paid' && attempt.renewal_request_id && attempt.razorpay_payment_id === body.razorpay_payment_id) {
       return jsonResponse({paid:true,renewal_request_id:attempt.renewal_request_id,duplicate_callback:true});
     }
+    if (attempt.status === 'failed' && attempt.failure_reason === 'superseded_unpaid_order') {
+      const refund = await refundCapturedRenewalFee(body.razorpay_payment_id, attempt.id, feePaiseFromRupees(attempt.fee_amount));
+      return jsonResponse({ paid: false, superseded: true, refund_id: refund.id,
+        message: 'This renewal checkout was replaced by a newer request. The captured fee has been refunded.' });
+    }
     if (attempt.status === 'failed' && attempt.failure_reason === 'pending_renewal_conflict' && attempt.razorpay_payment_id === body.razorpay_payment_id) {
       const refund = await refundCapturedRenewalFee(body.razorpay_payment_id,attempt.id,feePaiseFromRupees(attempt.fee_amount));
       return jsonResponse({paid:false,duplicate_request:true,refund_id:refund.id,message:'A renewal request is already awaiting review. The duplicate fee was refunded.'});

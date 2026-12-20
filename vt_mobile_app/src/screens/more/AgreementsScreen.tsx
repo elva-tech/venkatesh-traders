@@ -67,6 +67,7 @@ const avatarSource = DEFAULT_PROFILE_AVATAR;
 const FILTERS: { id: AgreementFilter; label: string }[] = [
   { id: 'active', label: 'Active' },
   { id: 'expired', label: 'Expired' },
+  { id: 'closed', label: 'Closed' },
   { id: 'all', label: 'All' },
 ];
 
@@ -129,10 +130,14 @@ export default function AgreementsScreen({ navigation }: Props) {
     if (filter === 'expired') {
       return agreements.filter((item) => item.isExpired);
     }
+    if (filter === 'closed') {
+      return agreements.filter((item) => item.isClosed);
+    }
     return agreements;
   }, [agreements, filter]);
 
   const openRenewal = (agreement: AgreementListItem, notice?: string | null) => {
+    if (agreement.isClosed) return;
     setSelected(agreement);
     setRenewalNotice(notice ?? null);
     setModalVisible(true);
@@ -150,7 +155,7 @@ export default function AgreementsScreen({ navigation }: Props) {
     if (!investmentId || isLoading) return;
     const agreement = agreements.find((item) => item.id === investmentId);
     if (!agreement) return;
-    setFilter(agreement.isExpired ? 'expired' : 'all');
+    setFilter(agreement.isClosed ? 'closed' : agreement.isExpired ? 'expired' : 'all');
     openRenewal(agreement, route.params?.notice ?? null);
     navigation.setParams({ renewInvestmentId: undefined, notice: undefined });
   }, [agreements, isLoading, navigation, route.params?.notice, route.params?.renewInvestmentId]);
@@ -352,7 +357,9 @@ export default function AgreementsScreen({ navigation }: Props) {
                   ? 'No active agreements'
                   : filter === 'expired'
                     ? 'No expired agreements'
-                    : 'No agreements found'}
+                    : filter === 'closed'
+                      ? 'No closed agreements'
+                      : 'No agreements found'}
               </Text>
               <Text style={styles.emptyHint}>
                 Agreements appear after your fund request is approved.

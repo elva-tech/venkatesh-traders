@@ -6,6 +6,7 @@ import {
   isCapturedAgreementPayment,
   jsonResponse,
   razorpayAuthorization,
+  refundCapturedRenewalFee,
   requireUser,
 } from '../_shared/razorpay.ts';
 
@@ -20,7 +21,7 @@ Deno.serve(async (req) => {
     const admin = createAdminClient();
     const { data: attempt, error } = await admin
       .from('agreement_renewal_payment_attempts')
-      .select('id,user_id,status,fee_amount,razorpay_order_id,renewal_request_id')
+      .select('id,user_id,status,failure_reason,fee_amount,razorpay_order_id,renewal_request_id')
       .eq('id', body.attempt_id)
       .maybeSingle();
     if (error || !attempt || attempt.user_id !== user.id) {
@@ -46,6 +47,11 @@ Deno.serve(async (req) => {
       isCapturedAgreementPayment(payment, attempt.razorpay_order_id, amount));
     if (!captured) {
       return jsonResponse({ paid: false, message: 'Payment is not completed yet.' });
+    }
+    if (attempt.status === 'failed' && attempt.failure_reason === 'superseded_unpaid_order') {
+      const refund = await refundCapturedRenewalFee(String(captured.id), attempt.id, amount);
+      return jsonResponse({ paid: false, superseded: true, refund_id: refund.id,
+        message: 'This renewal checkout was replaced by a newer request. The captured fee has been refunded.' });
     }
 
     const { data: requestId, error: completeError } = await admin.rpc('complete_agreement_renewal_payment', {

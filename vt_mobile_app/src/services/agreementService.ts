@@ -40,8 +40,9 @@ function mapInvestmentToAgreement(row: InvestmentRow, customerId: string): Agree
   const startDate = parseDateOnly(startValue);
   const endDate = agreementEndDate(startValue);
   const days = daysUntilAgreementEnd(startValue);
-  const isExpired = days < 0;
-  const isActive = !isExpired;
+  const isClosed = row.status === 'Closed';
+  const isExpired = !isClosed && days < 0;
+  const isActive = !isClosed && !isExpired;
   return {
     id: row.id,
     agreementId: resolveAgreementId(row),
@@ -54,8 +55,15 @@ function mapInvestmentToAgreement(row: InvestmentRow, customerId: string): Agree
     daysUntilEnd: days,
     isActive,
     isExpired,
+    isClosed,
     showRenewalUpcoming: isActive && days <= 15,
-    renewalInLabel: isExpired ? 'Expired' : days === 0 ? 'Today' : `${days} Day${days === 1 ? '' : 's'}`,
+    renewalInLabel: isClosed
+      ? 'Closed'
+      : isExpired
+        ? 'Expired'
+        : days === 0
+          ? 'Today'
+          : `${days} Day${days === 1 ? '' : 's'}`,
   };
 }
 
@@ -63,7 +71,7 @@ export async function getUserAgreements(userId: string): Promise<AgreementListIt
   const [investmentsResult, customerResult] = await Promise.all([
     supabase.from('investments')
       .select('id, code, request_id, fund_amount, invested_date, created_at, status')
-      .eq('user_id', userId).eq('status', 'Active').order('invested_date', { ascending: false }),
+      .eq('user_id', userId).in('status', ['Active', 'Closed']).order('invested_date', { ascending: false }),
     supabase.from('customers').select('customer_id').eq('user_id', userId).maybeSingle(),
   ]);
   if (investmentsResult.error) throw new Error(investmentsResult.error.message);

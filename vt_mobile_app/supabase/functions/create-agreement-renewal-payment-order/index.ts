@@ -1,5 +1,6 @@
 import {
   AGREEMENT_FEE_RUPEES,
+  classifyRazorpayOrder,
   createAdminClient,
   corsHeaders,
   feePaiseFromRupees,
@@ -19,6 +20,28 @@ type Body = {
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function inspectRenewalOrder(attempt: Record<string, any>) {
+  const amount = feePaiseFromRupees(AGREEMENT_FEE_RUPEES);
+  if (attempt.status !== 'created' || !attempt.razorpay_order_id) return { state: 'unknown' as const, paymentId: null as string | null };
+  const orderResponse = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(attempt.razorpay_order_id)}`, {
+    headers: { authorization: await razorpayAuthorization() },
+  });
+  if (!orderResponse.ok) return { state: 'unknown' as const, paymentId: null };
+  const order = await orderResponse.json();
+  const paymentsResponse = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(attempt.razorpay_order_id)}/payments`, {
+    headers: { authorization: await razorpayAuthorization() },
+  });
+  if (!paymentsResponse.ok) return { state: 'unknown' as const, paymentId: null };
+  const payments = await paymentsResponse.json();
+  const items = Array.isArray(payments.items) ? payments.items : null;
+  const captured = (items ?? []).find((payment: Record<string, unknown>) =>
+    isCapturedAgreementPayment(payment, attempt.razorpay_order_id, amount));
+  return {
+    state: classifyRazorpayOrder(order, items, amount),
+    paymentId: captured?.id ? String(captured.id) : null,
+  };
+}
 function samePayload(saved: Record<string, unknown>, next: { investment_id: string; mode: string; increment_amount: number | null }) {
   const savedAmount = saved.increment_amount == null ? null : Number(saved.increment_amount);
   return saved.investment_id === next.investment_id && saved.mode === next.mode && savedAmount === next.increment_amount;
@@ -60,9 +83,38 @@ Deno.serve(async (req) => {
         .in('status',['creating','created']).order('created_at',{ascending:false}).limit(1).maybeSingle();
       if (openError) throw new Error('Could not check for a pending renewal payment.');
       if (open && !samePayload(open.request_payload as Record<string, unknown>, payload)) {
-        return jsonResponse({ error: 'A renewal payment with different details is already in progress. Resume it before starting another.' }, 409);
+        if (open.status !== 'created' || !open.razorpay_order_id) {
+          return jsonResponse({ error: 'A renewal payment with different details is already in progress. Resume it before starting another.' }, 409);
+        }
+        const inspected = await inspectRenewalOrder(open);
+        if (inspected.state === 'paid' && inspected.paymentId) {
+          const { data: renewalRequestId, error: completeError } = await admin.rpc('complete_agreement_renewal_payment', {
+            p_attempt_id: open.id, p_payment_id: inspected.paymentId,
+          });
+          if (completeError || !renewalRequestId) {
+            return jsonResponse({ payment_pending: true, message: 'The earlier renewal payment is verified and is being finalized. Do not pay again.' }, 202);
+          }
+          return jsonResponse({ already_paid: true, renewal_request_id: renewalRequestId });
+        }
+        if (inspected.state === 'paid' || inspected.state === 'pending') {
+          return jsonResponse({ payment_pending: true, message: 'The earlier renewal payment is being confirmed. Do not pay again.' }, 202);
+        }
+        if (inspected.state === 'unknown') {
+          return jsonResponse({ error: 'Could not safely check the earlier renewal payment. Retry shortly.' }, 503);
+        }
+        if (inspected.state !== 'unpaid') {
+          return jsonResponse({ error: 'A renewal payment with different details is already in progress. Resume it before starting another.' }, 409);
+        }
+        const { data: released, error: releaseError } = await admin.from('agreement_renewal_payment_attempts').update({
+          status: 'failed', failure_reason: 'superseded_unpaid_order', updated_at: new Date().toISOString(),
+        }).eq('id', open.id).eq('status', 'created').eq('razorpay_order_id', open.razorpay_order_id).select('id').maybeSingle();
+        if (releaseError || !released) {
+          return jsonResponse({ error: 'Could not safely close the earlier unpaid renewal payment. Retry shortly.' }, 409);
+        }
+        attempt = null;
+      } else {
+        attempt = open;
       }
-      attempt = open;
     }
     if (attempt?.status === 'paid' && attempt.renewal_request_id) return jsonResponse({ already_paid: true, renewal_request_id: attempt.renewal_request_id });
     if (attempt?.status === 'creating') return jsonResponse({ error: 'Renewal payment is being prepared. Wait a few seconds and retry once.' }, 409);
@@ -109,7 +161,8 @@ Deno.serve(async (req) => {
         const { data: concurrent } = await admin.from('agreement_renewal_payment_attempts')
           .select('*').eq('user_id',user.id).eq('investment_id',investment.id)
           .in('status',['creating','created']).limit(1).maybeSingle();
-        if (concurrent?.status === 'created' && concurrent.razorpay_order_id) {
+        if (concurrent?.status === 'created' && concurrent.razorpay_order_id &&
+            samePayload(concurrent.request_payload as Record<string, unknown>, payload)) {
           return jsonResponse({ attempt_id:concurrent.id, order_id:concurrent.razorpay_order_id,
             amount:feePaiseFromRupees(AGREEMENT_FEE_RUPEES),currency:'INR',key_id:await razorpayKeyId(),
             checkout_url: await renewalCheckoutUrl(concurrent.id, concurrent.razorpay_order_id) });

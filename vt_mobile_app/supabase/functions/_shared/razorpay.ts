@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   AGREEMENT_FEE_PAISE,
   AGREEMENT_FEE_RUPEES,
+  classifyRazorpayOrder,
   constantTimeEqual,
   feePaiseFromRupees,
   hmacSha256Hex,
@@ -9,7 +10,7 @@ import {
   sameInvestmentRequest,
 } from './payment-core.mjs';
 
-export { AGREEMENT_FEE_PAISE, AGREEMENT_FEE_RUPEES, constantTimeEqual, feePaiseFromRupees, hmacSha256Hex, isCapturedAgreementPayment, sameInvestmentRequest };
+export { AGREEMENT_FEE_PAISE, AGREEMENT_FEE_RUPEES, classifyRazorpayOrder, constantTimeEqual, feePaiseFromRupees, hmacSha256Hex, isCapturedAgreementPayment, sameInvestmentRequest };
 
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

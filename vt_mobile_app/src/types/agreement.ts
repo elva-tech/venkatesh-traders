@@ -1,4 +1,4 @@
-export type AgreementFilter = 'active' | 'expired' | 'all';
+export type AgreementFilter = 'active' | 'expired' | 'closed' | 'all';
 
 export type AgreementRenewalMode = 'same_amount' | 'increase';
 
@@ -16,6 +16,7 @@ export type AgreementListItem = {
   daysUntilEnd: number;
   isActive: boolean;
   isExpired: boolean;
+  isClosed: boolean;
   showRenewalUpcoming: boolean;
   renewalInLabel: string;
 };

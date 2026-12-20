@@ -1,6 +1,7 @@
 import {
   AGREEMENT_FEE_RUPEES,
   createAdminClient,
+  classifyRazorpayOrder,
   corsHeaders,
   feePaiseFromRupees,
   jsonResponse,
@@ -68,27 +69,32 @@ function unresolvedTitleConflict(attempt: Record<string, unknown>, sameDetails: 
   }, 409);
 }
 
-async function supersedeIfDefinitelyUnpaid(admin: ReturnType<typeof createAdminClient>, attempt: Record<string, any>) {
-  if (attempt.status !== 'created' || !attempt.razorpay_order_id) return false;
-
+async function inspectAttemptOrder(attempt: Record<string, any>) {
+  const expectedFeePaise = feePaiseFromRupees(Number(attempt.fee_amount));
+  if (attempt.status !== 'created' || !attempt.razorpay_order_id || expectedFeePaise === 0) {
+    return { state: 'unknown' as const, paymentId: null as string | null };
+  }
   const orderResponse = await fetch(
     `https://api.razorpay.com/v1/orders/${encodeURIComponent(attempt.razorpay_order_id)}`,
     { headers: { authorization: await razorpayAuthorization() } },
   );
-  if (!orderResponse.ok) return false;
+  if (!orderResponse.ok) return { state: 'unknown' as const, paymentId: null };
   const order = await orderResponse.json();
-  const expectedFeePaise = feePaiseFromRupees(Number(attempt.fee_amount));
-  if (expectedFeePaise === 0 || order.amount !== expectedFeePaise || order.currency !== 'INR' ||
-      order.status !== 'created' || order.attempts !== 0 || order.amount_paid !== 0) return false;
-
   const paymentsResponse = await fetch(
     `https://api.razorpay.com/v1/orders/${encodeURIComponent(attempt.razorpay_order_id)}/payments`,
     { headers: { authorization: await razorpayAuthorization() } },
   );
-  if (!paymentsResponse.ok) return false;
+  if (!paymentsResponse.ok) return { state: 'unknown' as const, paymentId: null };
   const payments = await paymentsResponse.json();
-  if (!Array.isArray(payments.items) || payments.items.length !== 0) return false;
+  const items = Array.isArray(payments.items) ? payments.items : null;
+  const state = classifyRazorpayOrder(order, items, expectedFeePaise);
+  const captured = (items ?? []).find((payment: Record<string, unknown>) =>
+    isCapturedAgreementPayment(payment, attempt.razorpay_order_id, expectedFeePaise)
+  );
+  return { state, paymentId: captured?.id ? String(captured.id) : null };
+}
 
+async function supersedeUnpaidAttempt(admin: ReturnType<typeof createAdminClient>, attempt: Record<string, any>) {
   const { data: superseded, error } = await admin.from('investment_payment_attempts').update({
     status: 'failed',
     failure_reason: 'superseded_unpaid_order',
@@ -97,6 +103,43 @@ async function supersedeIfDefinitelyUnpaid(admin: ReturnType<typeof createAdminC
     .select('id').maybeSingle();
   if (error) throw new Error('Could not safely close the earlier unpaid payment attempt. Retry shortly.');
   return Boolean(superseded);
+}
+
+async function settleDifferentOpenAttempt(
+  admin: ReturnType<typeof createAdminClient>,
+  attempt: Record<string, any>,
+) {
+  if (attempt.status !== 'created' || !attempt.razorpay_order_id) {
+    return unresolvedTitleConflict(attempt, false);
+  }
+  const inspected = await inspectAttemptOrder(attempt);
+  if (inspected.state === 'paid' && inspected.paymentId) {
+    const { data: investmentId, error } = await admin.rpc('complete_investment_payment', {
+      p_attempt_id: attempt.id,
+      p_payment_id: inspected.paymentId,
+    });
+    if (error || !investmentId) {
+      return jsonResponse({
+        payment_pending: true,
+        message: 'The earlier payment is verified and that investment request is being finalized. Do not pay again.',
+      }, 202);
+    }
+    return jsonResponse({ already_paid: true, investment_id: investmentId }, 200);
+  }
+  if (inspected.state === 'paid' || inspected.state === 'pending') {
+    return jsonResponse({
+      payment_pending: true,
+      message: 'The earlier payment is being confirmed. Do not start another payment with this title.',
+    }, 202);
+  }
+  if (inspected.state === 'unpaid') {
+    const released = await supersedeUnpaidAttempt(admin, attempt);
+    if (released) return null;
+  }
+  if (inspected.state === 'unknown') {
+    return jsonResponse({ error: 'Could not safely check the earlier payment order. Please retry shortly.' }, 503);
+  }
+  return unresolvedTitleConflict(attempt, false);
 }
 
 Deno.serve(async (req) => {
@@ -154,11 +197,13 @@ Deno.serve(async (req) => {
           payload,
         );
         if (!matches) {
-          const released = await supersedeIfDefinitelyUnpaid(admin, openTitleAttempt);
-          if (!released) return unresolvedTitleConflict(openTitleAttempt, false);
-          // The old order had no payment attempts. It is now terminal in the
-          // database; any late capture is refunded idempotently and cannot
-          // create an investment.
+          // The payout date is chosen from today's cycle, so a retry days later
+          // is a different request even when the customer kept the same title.
+          // An unpaid earlier order, including one whose checkout was attempted
+          // and then cancelled, must not block the new request. A captured fee
+          // is completed instead of opening a second payment.
+          const settled = await settleDifferentOpenAttempt(admin, openTitleAttempt);
+          if (settled) return settled;
           attempt = null;
         } else {
           attempt = openTitleAttempt;
@@ -300,6 +345,14 @@ Deno.serve(async (req) => {
               titleConflict.request_payload as Record<string, unknown>,
               payload,
             );
+            if (!matches) {
+              const settled = await settleDifferentOpenAttempt(admin, titleConflict);
+              if (settled) return settled;
+              return jsonResponse({
+                error: 'The earlier unpaid request was closed. Retry once to start the new payment.',
+                diagnostic: { attempt_id: titleConflict.id },
+              }, 409);
+            }
             if (matches && titleConflict.status === 'created' && titleConflict.razorpay_order_id) {
               const titleFeeRupees = Number(titleConflict.fee_amount);
               const titleFeePaise = feePaiseFromRupees(titleFeeRupees);

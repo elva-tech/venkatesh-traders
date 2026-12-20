@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   AGREEMENT_FEE_PAISE,
   AGREEMENT_FEE_RUPEES,
+  classifyRazorpayOrder,
   constantTimeEqual,
   feePaiseFromRupees,
   hmacSha256Hex,
@@ -34,6 +35,19 @@ test('payment acceptance requires the matching order, exact fee, INR and capture
   const capturedLegacyOneRupee = { ...captured, amount: 100 };
   assert.equal(isCapturedAgreementPayment(capturedLegacyOneRupee, 'order_123', 100), true);
   assert.equal(isCapturedAgreementPayment(capturedLegacyOneRupee, 'order_123'), false);
+});
+
+test('an attempted unpaid order can be replaced, while captured or in-flight payments cannot', () => {
+  const order = { amount: 100000, currency: 'INR', status: 'attempted', amount_paid: 0 };
+  assert.equal(classifyRazorpayOrder({ ...order, status: 'created' }, [], 100000), 'unpaid');
+  assert.equal(classifyRazorpayOrder(order, [{ status: 'failed', amount: 100000 }], 100000), 'unpaid');
+  assert.equal(classifyRazorpayOrder(order, [{ status: 'authorized', amount: 100000 }], 100000), 'pending');
+  assert.equal(classifyRazorpayOrder(
+    { ...order, status: 'paid', amount_paid: 100000 },
+    [{ status: 'captured', captured: true, amount: 100000 }],
+    100000,
+  ), 'paid');
+  assert.equal(classifyRazorpayOrder({ ...order, amount: 100 }, [], 100000), 'mismatch');
 });
 
 test('request retries match only when every investment field is identical', () => {

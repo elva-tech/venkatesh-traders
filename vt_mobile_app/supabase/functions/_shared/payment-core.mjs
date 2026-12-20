@@ -12,6 +12,23 @@ export function sameInvestmentRequest(left, right) {
     .every((key) => left?.[key] === right?.[key]);
 }
 
+export function classifyRazorpayOrder(order, payments, expectedAmountPaise) {
+  if (!order || !Number.isInteger(expectedAmountPaise) || expectedAmountPaise <= 0) return 'unknown';
+  if (order.amount !== expectedAmountPaise || order.currency !== 'INR') return 'mismatch';
+  const items = Array.isArray(payments) ? payments : null;
+  if (!items) return 'unknown';
+  const captured = items.some((payment) =>
+    payment && payment.status === 'captured' && payment.captured === true && payment.amount === expectedAmountPaise
+  );
+  if (captured || order.status === 'paid' || Number(order.amount_paid) > 0) return 'paid';
+  const pending = items.some((payment) =>
+    payment && ['created', 'authorized', 'pending'].includes(payment.status)
+  );
+  if (pending) return 'pending';
+  if (order.status === 'created' || order.status === 'attempted') return 'unpaid';
+  return 'unknown';
+}
+
 export function isCapturedAgreementPayment(
   payment,
   expectedOrderId,

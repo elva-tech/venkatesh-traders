@@ -45,6 +45,14 @@ Deno.serve(async (req) => {
       if (renewalFee === 0 || !isCapturedAgreementPayment(payment, payment.order_id, renewalFee)) {
         return jsonResponse({ error: 'Captured payment does not match the saved renewal attempt.' }, 400);
       }
+      if (renewalAttempt.status === 'failed' && renewalAttempt.failure_reason === 'superseded_unpaid_order') {
+        try {
+          const refund = await refundCapturedRenewalFee(payment.id, renewalAttempt.id, renewalFee);
+          return jsonResponse({ received: true, superseded: true, refund_id: refund.id, no_renewal_created: true });
+        } catch {
+          return jsonResponse({ error: 'Replaced renewal payment was not applied; refund is pending and will be retried.' }, 500);
+        }
+      }
       if (renewalAttempt.status === 'failed' && renewalAttempt.failure_reason === 'pending_renewal_conflict' && renewalAttempt.razorpay_payment_id === payment.id) {
         try {
           const refund = await refundCapturedRenewalFee(payment.id, renewalAttempt.id, renewalFee);
