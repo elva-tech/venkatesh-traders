@@ -4,16 +4,6 @@ import { listCustomerOptions, type CustomerOption } from '../services/investment
 import { createAdminWithdrawal, listActiveInvestmentsForCustomer, type ActiveInvestmentOption } from '../services/adminWithdrawalCreateService';
 import { formatDate, formatInr } from '../utils/format';
 
-function isAgreementExpired(investedDate: string | null): boolean {
-  if (!investedDate) return false;
-  const [year, month, day] = investedDate.slice(0, 10).split('-').map(Number);
-  const end = new Date(year, (month || 1) - 1, day || 1);
-  end.setDate(end.getDate() + 365);
-  const today = new Date();
-  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  return end < startOfToday;
-}
-
 type Props = { open: boolean; onClose: () => void; onCreated: () => void };
 
 export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
@@ -95,8 +85,6 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
   const maxPartialAmount = selected
     ? Math.min(selected.fund_amount, selected.available_principal)
     : 0;
-  const agreementExpired = selected ? isAgreementExpired(selected.invested_date) : false;
-
   function clampPartialAmount(raw: string, maxAmount: number): string {
     if (!raw) return '';
     const numeric = Number(raw);
@@ -118,7 +106,6 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
     event.preventDefault();
     setError('');
     if (!userId || !selected) { setError('Select a customer and active investment.'); return; }
-    if (agreementExpired) { setError('Renew the agreement before withdrawing.'); return; }
     const numericAmount = strategy === 'full' ? selected.fund_amount : Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) { setError('Enter a valid withdrawal amount.'); return; }
     if (numericAmount > selected.fund_amount) { setError('Withdrawal amount cannot exceed the investment principal.'); return; }
@@ -193,11 +180,7 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
                     setAmount('');
                     return;
                   }
-                  if (isAgreementExpired(row.invested_date)) {
-                    setError('Renew the agreement before withdrawing.');
-                  } else {
-                    setError('');
-                  }
+                  setError('');
                   if (strategy === 'full') {
                     setAmount(row.fund_amount.toFixed(2));
                     return;
@@ -207,7 +190,7 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
                   <option value="">{!userId ? 'Select a customer first' : loadingInvestments ? 'Loading active plans…' : investments.length ? 'Select active plan' : 'No active investments'}</option>
                   {investments.map((row) => (
                     <option key={row.id} value={row.id}>
-                      {row.code} · {row.name} · {row.invested_date ? formatDate(row.invested_date) : '—'} · Principal {formatInr(row.fund_amount)}{isAgreementExpired(row.invested_date) ? ' · Agreement expired' : ''}
+                      {row.code} · {row.name} · {row.invested_date ? formatDate(row.invested_date) : '—'} · Principal {formatInr(row.fund_amount)}
                     </option>
                   ))}
                 </select>

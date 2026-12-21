@@ -66,7 +66,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: 'investments-2',
         question: 'When does my investment start earning interest?',
         answer:
-          'Interest accrual begins once your investment status changes to Active. Until then, the request remains under review and does not earn returns.',
+          'Interest accrual begins once your investment status changes to Active. Until then, the request remains under review and does not earn returns. Interest continues after the 365-day agreement expires, for as long as the investment stays Active.',
       },
       {
         id: 'investments-3',
@@ -86,6 +86,12 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         answer:
           'Pending means your request is under review or awaiting confirmation of payment. Processing timelines can vary based on verification and banking clearance. Check My Investments for status updates.',
       },
+      {
+        id: 'investments-6',
+        question: 'What happens when an agreement expires?',
+        answer:
+          'The agreement runs for 365 days from the invested date and is marked Expired from the next day. It is not deleted. Renewal is optional and costs ₹1,000. Interest continues, and you can still withdraw under the monthly withdrawal dates.',
+      },
     ],
   },
   {
@@ -97,7 +103,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: 'withdrawals-1',
         question: 'What is the difference between full and partial withdrawal?',
         answer:
-          'Full withdrawal pays out your principal plus accumulated earnings and closes the investment. Partial withdrawal pays out only the principal you request. Agreement charges for new fund requests are collected separately when payment is enabled; withdrawals are not reduced by that charge.',
+          'Full withdrawal pays out your principal and closes the investment. Partial withdrawal pays out only the principal you request. Interest already credited stays in earnings and is not added again to the withdrawal amount. Agreement charges are not deducted from withdrawals.',
       },
       {
         id: 'withdrawals-2',
@@ -123,6 +129,18 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         answer:
           'After submission, your request is reviewed and moves through Processing, Approved, and Paid stages. Timelines depend on verification and banking schedules. Track status under Withdrawals.',
       },
+      {
+        id: 'withdrawals-6',
+        question: 'Do I need to renew the agreement before withdrawing?',
+        answer:
+          'No. If the 365-day agreement has expired, the agreement is marked Expired and you can still request a withdrawal. Interest continues while the investment remains Active. Renewal is optional.',
+      },
+      {
+        id: 'withdrawals-7',
+        question: 'On which dates can I request a withdrawal?',
+        answer:
+          'A withdrawal request is open only for the six days ending on your investment day of the month. If you invested on 15 January, you can request a withdrawal on the 10th to the 15th of each later month, such as 10 to 15 February. Other days are locked. The app shows the next allowed dates if you try on a locked day.',
+      },
     ],
   },
   {
@@ -134,7 +152,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: 'earnings-1',
         question: 'When are earnings credited to my account?',
         answer:
-          'Earnings are credited after each completed 30-day interest period while your investment remains Active, and only once today’s date is on or after your scheduled pay date. You can view accrued earnings on the investment details screen and in Transactions.',
+          'Earnings are credited after each completed 30-day interest period while your investment remains Active, and only once today’s date is on or after your scheduled pay date. Crediting continues after the agreement is marked Expired. You can view accrued earnings on the investment details screen and in Transactions.',
       },
       {
         id: 'earnings-2',
@@ -196,13 +214,13 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: 'referrals-1',
         question: 'How does the referral program work?',
         answer:
-          'Share your unique 6-digit referral code from More → Referrals. When someone invests using your code and their fund becomes Active, you earn a referral bonus on their investment amount.',
+          'Share your unique 8-character referral code from More → Refer & Earn. When someone invests using your code and their fund becomes Active, you earn a monthly referral reward on that investment while it stays Active.',
       },
       {
         id: 'referrals-2',
         question: 'When is the referral bonus paid?',
         answer:
-          'The bonus is credited when the referred investment moves from Pending to Active. The reward is calculated as 1% of the investment amount, with 2% TDS deducted from the bonus.',
+          'The first reward is credited in the month after the referred investment date, on that investment’s payout cycle, and then monthly while the investment stays Active. The rate is the referral percentage recorded for that investment. TDS is deducted from the reward.',
       },
       {
         id: 'referrals-3',
@@ -214,7 +232,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: 'referrals-4',
         question: 'Where can I see my referral earnings?',
         answer:
-          'Open More → Referrals to view your referral code, total referrals, earnings summary, and reward history.',
+          'Open More → Refer & Earn to view your referral code, referred customers, and each monthly reward.',
       },
     ],
   },

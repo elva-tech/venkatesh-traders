@@ -37,7 +37,10 @@ import {
   MISSING_INVESTMENTS_TABLE_MESSAGE,
 } from '../../utils/supabaseErrors';
 import { validatePartialWithdrawalAmount } from '../../utils/validatePartialWithdrawal';
-import { RENEW_TO_WITHDRAW_MESSAGE } from '../../utils/agreementDates';
+import {
+  isWithdrawalWindowOpen,
+  withdrawalWindowMessage,
+} from '../../utils/withdrawalWindow';
 import { WithdrawalStrategy } from '../../types/withdrawal';
 import { colors, spacing } from '../../theme/colors';
 
@@ -49,7 +52,7 @@ type FundOption = {
   openPartialAmount: number;
   availablePrincipal: number;
   hasOpenFullWithdrawal: boolean;
-  agreementExpired: boolean;
+  investedDate: string | null;
 };
 
 type Props = WithdrawalsStackScreenProps<'CreateWithdrawalRequest'>;
@@ -118,22 +121,23 @@ export default function CreateWithdrawalRequestScreen({ navigation }: Props) {
     setPartialAmountInput(normalized);
   };
 
-  const routeToRenewal = (investmentId: string) => {
-    navigation.navigate('More', {
-      screen: 'Agreements',
-      params: {
-        renewInvestmentId: investmentId,
-        notice: RENEW_TO_WITHDRAW_MESSAGE,
-      },
-    });
+  const showWithdrawalWindowMessage = (investedDate: string | null) => {
+    if (!investedDate) {
+      Alert.alert(
+        'Withdrawal dates unavailable',
+        'This investment does not have an investment date, so a withdrawal request cannot be checked.'
+      );
+      return;
+    }
+    Alert.alert('Withdrawal dates', withdrawalWindowMessage(investedDate));
   };
 
   const handleFundChange = (nextFundId: string | null) => {
     const fund = fundOptions.find((item) => item.id === nextFundId);
-    if (fund?.agreementExpired) {
+    if (fund && !isWithdrawalWindowOpen(fund.investedDate)) {
       setFundId(null);
       setPartialAmountInput('');
-      routeToRenewal(fund.id);
+      showWithdrawalWindowMessage(fund.investedDate);
       return;
     }
     setFundId(nextFundId);
@@ -199,7 +203,7 @@ export default function CreateWithdrawalRequestScreen({ navigation }: Props) {
             openPartialAmount: fund.openPartialAmount,
             availablePrincipal: fund.availablePrincipal,
             hasOpenFullWithdrawal: fund.hasOpenFullWithdrawal,
-            agreementExpired: fund.agreementExpired,
+            investedDate: fund.investedDate,
           }))
         );
       } catch (fundError) {
@@ -282,8 +286,8 @@ export default function CreateWithdrawalRequestScreen({ navigation }: Props) {
         return;
       }
 
-      if (activeInvestment.agreementExpired) {
-        routeToRenewal(activeInvestment.id);
+      if (!isWithdrawalWindowOpen(activeInvestment.investedDate)) {
+        showWithdrawalWindowMessage(activeInvestment.investedDate);
         return;
       }
 

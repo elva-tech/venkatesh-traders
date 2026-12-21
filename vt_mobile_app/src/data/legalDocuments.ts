@@ -32,7 +32,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
     id: 'terms',
     title: 'Terms & Conditions',
     subtitle: `Governing your use of the ${BRAND_NAME} investor application`,
-    lastUpdated: '5 September 2026',
+    lastUpdated: '21 December 2026',
     sections: [
       {
         heading: '1. About these terms',
@@ -55,15 +55,15 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
       {
         heading: '3. Investment requests',
         paragraphs: [
-          `Fund requests submitted in the App are requests for acceptance, not confirmed allotments until an authorised operator reviews and marks them Active. Minimum fund amount, agreement charges (₹1,000 per new fund request), interest conventions, and TDS treatment are as disclosed in the App at the time of submission.`,
-          'Interest is credited in completed 30-day periods on active principal once both (a) at least 30 days have passed since invested date and (b) the scheduled pay date has been reached. Displayed maturity or projected values are illustrative and depend on continued active status and applicable deductions.',
+          `Fund requests submitted in the App are requests for acceptance, not confirmed allotments until an authorised operator reviews and marks them Active. Minimum fund amount, agreement charges (₹1,000 per new fund request), interest conventions, and TDS treatment are as disclosed in the App at the time of submission. The invested date is the date recorded for that fund. Payouts follow the next cycle day of the 1st, 5th, 10th, 15th, 20th, or 25th.`,
+          'Each agreement runs for 365 days from the invested date and is marked Expired from the following day. Renewal is optional, costs ₹1,000, and does not stop interest. Interest is credited in completed 30-day periods on active principal once both (a) at least 30 days have passed since the invested date and (b) the scheduled pay date has been reached. Interest continues after the agreement expires for as long as the investment remains Active. Displayed projected values are illustrative and depend on continued active status and applicable deductions.',
         ],
       },
       {
         heading: '4. Withdrawals',
         paragraphs: [
-          'You may request full or partial withdrawals subject to App rules and operator review. Full withdrawals close the investment after approval and settlement. Partial withdrawals reduce principal; future interest accrues on the revised principal.',
-          'Withdrawal net payout equals the requested amount — agreement charges are not deducted from withdrawals. Agreement charges for new fund requests are disclosed in-app and will be collected through payment when that flow is enabled. Processing, On Hold, Approved, Rejected, and Paid statuses are operational stages; payout timing depends on verification and banking cycles.',
+          'You may request full or partial withdrawals of principal without renewing an expired agreement. An expired agreement stays marked Expired. Full withdrawal closes the investment after approval and settlement. Partial withdrawal reduces principal, and future interest accrues on the revised principal. Interest already credited is separate from the withdrawal amount and continues to be credited while the investment remains Active.',
+          'A withdrawal request can be submitted only during the six days ending on the investment day of the month. If the invested date is the 15th, requests are accepted on the 10th, 11th, 12th, 13th, 14th, and 15th of each month. Requests on the other days are locked, and the App shows the next allowed dates. The withdrawal amount is the requested principal. Agreement charges are not deducted from withdrawals. Processing, Approved, Rejected, and Paid statuses are operational stages; payout timing depends on verification and banking cycles.',
         ],
       },
       {
@@ -75,7 +75,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
       {
         heading: '6. Referrals',
         paragraphs: [
-          'Referral rewards, if offered, follow the programme rules shown in Refer & Earn. Invalid, self-referral, or abusive use of codes may be cancelled without payout.',
+          'Referral rewards follow the rate recorded for the referred investment and are credited monthly while that investment stays Active, starting in the month after the investment. TDS is deducted from the reward. Self-referral and invalid or abusive use of codes do not earn a reward.',
         ],
       },
       {
@@ -109,7 +109,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
     id: 'privacy',
     title: 'Privacy Policy',
     subtitle: 'How we collect, use, and protect your information',
-    lastUpdated: '5 September 2026',
+    lastUpdated: '21 December 2026',
     sections: [
       {
         heading: '1. Scope',
@@ -127,7 +127,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
           'KYC identifiers: Aadhaar and PAN numbers as submitted for compliance',
           'Banking: account holder name, account number, IFSC, bank name, account type',
           'Nominee: name, relationship, Aadhaar',
-          'Investment & withdrawal records, referral codes, and in-app notifications',
+          'Investment dates, agreement status, withdrawal request dates, referral codes, and in-app notifications',
           'Technical logs needed for security, fraud prevention, and service reliability',
         ],
       },
@@ -138,7 +138,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
         ],
         bullets: [
           'Create and authenticate your account (including OTP)',
-          'Process fund requests, interest accrual, TDS display, and withdrawals',
+          'Process fund requests, agreement status, interest accrual, TDS display, and the monthly withdrawal request window',
           'Verify bank ownership for payouts and prevent misuse',
           'Send service notifications for approved or rejected requests',
           'Provide customer support and resolve disputes',
@@ -181,7 +181,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
     id: 'about',
     title: 'About Us',
     subtitle: `${BRAND_NAME} — investor app for managed fund participation`,
-    lastUpdated: '5 September 2026',
+    lastUpdated: '21 December 2026',
     sections: [
       {
         heading: 'Who we are',
@@ -192,8 +192,8 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
       {
         heading: 'How the model works',
         paragraphs: [
-          'Customers register with KYC and bank details, submit a titled fund request (minimum amount as shown in-app), and pay disclosed agreement charges on new fund requests. Operators review each request. Once Active, interest is tracked in 30-day periods on principal, with TDS reflected as configured.',
-          'Withdrawals can be full (exit) or partial (principal reduction). Net payout matches the requested amount with no agreement charge deducted on withdrawal. Customers can cancel Processing withdrawal requests where the App allows. Approvals and rejections generate in-app notifications.',
+          'Customers register with KYC and bank details, submit a titled fund request, and pay the ₹1,000 agreement charge. Operators review each request. Once Active, interest is tracked in 30-day periods on principal after the invested date and scheduled pay date, with TDS reflected as configured. The agreement lasts 365 days and is then marked Expired. Interest continues after expiry. Renewal is optional.',
+          'Withdrawals are principal only and can be full (exit) or partial (principal reduction). They do not require an agreement renewal. A request is accepted only on the six days ending on the investment day of each month. Approvals and rejections generate in-app notifications.',
         ],
       },
       {
