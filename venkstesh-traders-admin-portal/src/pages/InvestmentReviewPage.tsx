@@ -1,7 +1,8 @@
-import { ArrowLeft, FileDown } from 'lucide-react';
+import { ArrowLeft, Eye, FileDown } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { AgreementDetailsModal } from '../components/AgreementDetailsModal';
+import { ReceiptViewerModal } from '../components/ReceiptViewerModal';
 import { AppHeader } from '../components/AppHeader';
 import { DecisionResultModal } from '../components/DecisionResultModal';
 import { ErrorBanner } from '../components/States';
@@ -96,6 +97,7 @@ export function InvestmentReviewPage() {
   const [decision, setDecision] = useState<InvestmentDecision | null>(null);
   const [agreementMode, setAgreementMode] = useState<'approve' | 'download' | null>(null);
   const [agreementError, setAgreementError] = useState<string | null>(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
 
   const load = async () => {
     if (!requestId) {
@@ -343,7 +345,22 @@ export function InvestmentReviewPage() {
             </article>
 
             <article className="card review-card">
-              <h3>Request Parameters</h3>
+              <div className="review-card-top">
+                <h3>Request Parameters</h3>
+                {detail.status === 'Pending' ||
+                detail.status === 'Under Review' ||
+                detail.status === 'Active' ||
+                detail.status === 'Closed' ? (
+                  <button
+                    type="button"
+                    className="icon-btn receipt-eye-btn"
+                    aria-label="View payment receipt"
+                    onClick={() => setReceiptOpen(true)}
+                  >
+                    <Eye size={18} />
+                  </button>
+                ) : null}
+              </div>
               <div className="detail-grid">
                 <div className="detail-field">
                   <span>PLAN NO.</span>
@@ -558,6 +575,12 @@ export function InvestmentReviewPage() {
           </article>
         </div>
       )}
+
+      <ReceiptViewerModal
+        investmentId={receiptOpen && requestId ? requestId : null}
+        onClose={() => setReceiptOpen(false)}
+        onUploaded={() => void load()}
+      />
 
       <AgreementDetailsModal
         open={agreementMode !== null}

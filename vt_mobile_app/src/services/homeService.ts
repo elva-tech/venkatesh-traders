@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { processUserInvestmentInterest } from './investmentInterestService';
+import { kolkataTodayIso } from '../utils/withdrawalWindow';
 import {
   isMissingTableError,
   withJwtRetry,
@@ -13,6 +14,7 @@ export type HomeSummary = {
   maturityValue: number;
   totalWithdrawals: number;
   paidWithdrawalCount: number;
+  newFundsThisMonth: number;
 };
 
 export const EMPTY_HOME_SUMMARY: HomeSummary = {
@@ -23,7 +25,28 @@ export const EMPTY_HOME_SUMMARY: HomeSummary = {
   maturityValue: 0,
   totalWithdrawals: 0,
   paidWithdrawalCount: 0,
+  newFundsThisMonth: 0,
 };
+
+export function currentMonthBounds(todayIso = kolkataTodayIso()): {
+  start: string;
+  end: string;
+} {
+  const year = Number(todayIso.slice(0, 4));
+  const month = Number(todayIso.slice(5, 7));
+  const start = `${todayIso.slice(0, 7)}-01`;
+  const end =
+    month === 12
+      ? `${year + 1}-01-01`
+      : `${year}-${String(month + 1).padStart(2, '0')}-01`;
+  return { start, end };
+}
+
+export function sumNewFundsThisMonth(
+  rows: { fund_amount: number | string | null }[]
+): number {
+  return rows.reduce((sum, row) => sum + Number(row.fund_amount ?? 0), 0);
+}
 
 function calculateHomeSummary(
   activeInvestments: { fund_amount: number; total_earnings: number | null }[],
@@ -54,13 +77,15 @@ function calculateHomeSummary(
     maturityValue: totalInvested + currentTotalReturns,
     totalWithdrawals,
     paidWithdrawalCount: paidWithdrawals.length,
+    newFundsThisMonth: 0,
   };
 }
 
 async function fetchHomeSummary(userId: string): Promise<HomeSummary> {
   await processUserInvestmentInterest(userId);
 
-  const [investmentsResult, withdrawalsResult] = await Promise.all([
+  const month = currentMonthBounds();
+  const [investmentsResult, withdrawalsResult, monthFundsResult] = await Promise.all([
     supabase
       .from('investments')
       .select('fund_amount, total_earnings')
@@ -71,6 +96,13 @@ async function fetchHomeSummary(userId: string): Promise<HomeSummary> {
       .select('net_payout, withdrawal_amount')
       .eq('user_id', userId)
       .eq('status', 'Paid'),
+    supabase
+      .from('investments')
+      .select('fund_amount')
+      .eq('user_id', userId)
+      .in('status', ['Active', 'Closed'])
+      .gte('invested_date', month.start)
+      .lt('invested_date', month.end),
   ]);
 
   if (investmentsResult.error) {
@@ -80,17 +112,31 @@ async function fetchHomeSummary(userId: string): Promise<HomeSummary> {
     throw new Error(investmentsResult.error.message);
   }
 
+  if (monthFundsResult.error && !isMissingTableError(monthFundsResult.error)) {
+    throw new Error(monthFundsResult.error.message);
+  }
+
+  const newFundsThisMonth = monthFundsResult.error
+    ? 0
+    : sumNewFundsThisMonth(monthFundsResult.data ?? []);
+
   if (withdrawalsResult.error) {
     if (isMissingTableError(withdrawalsResult.error)) {
-      return calculateHomeSummary(investmentsResult.data ?? [], []);
+      return {
+        ...calculateHomeSummary(investmentsResult.data ?? [], []),
+        newFundsThisMonth,
+      };
     }
     throw new Error(withdrawalsResult.error.message);
   }
 
-  return calculateHomeSummary(
-    investmentsResult.data ?? [],
-    withdrawalsResult.data ?? []
-  );
+  return {
+    ...calculateHomeSummary(
+      investmentsResult.data ?? [],
+      withdrawalsResult.data ?? []
+    ),
+    newFundsThisMonth,
+  };
 }
 
 export async function getHomeSummary(userId: string): Promise<HomeSummary> {

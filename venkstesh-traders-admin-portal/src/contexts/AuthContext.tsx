@@ -11,6 +11,7 @@ import {
   portalLogin,
   portalSignOut,
   readPortalSession,
+  validatePortalSession,
 } from '../services/authService';
 import type { AdminMe } from '../types/admin';
 
@@ -43,11 +44,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     const session = readPortalSession();
-    if (session) {
+    if (session?.token && (await validatePortalSession(session.token))) {
       setAdmin(toAdmin(session.username));
       setStatus('admin');
       setError(null);
       return;
+    }
+    if (session) {
+      portalSignOut();
     }
     setAdmin(null);
     setStatus('anonymous');

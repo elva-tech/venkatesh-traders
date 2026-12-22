@@ -24,3 +24,6 @@ verify_jwt = false
 
 [functions.confirm-agreement-renewal-payment]
 verify_jwt = true
+
+[functions.investment-receipt]
+verify_jwt = false

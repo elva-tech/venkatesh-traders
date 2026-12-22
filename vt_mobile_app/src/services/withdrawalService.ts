@@ -139,6 +139,7 @@ export async function getUserWithdrawals(
     `
     )
     .eq('user_id', userId)
+    .order('requested_on', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false });
 
   if (error) {

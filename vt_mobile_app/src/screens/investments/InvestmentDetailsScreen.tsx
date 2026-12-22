@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -15,6 +16,11 @@ import ProfileAvatar from '../../components/ProfileAvatar';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotificationBell } from '../../hooks/useNotificationBell';
 import { getInvestmentByIdForUser } from '../../services/investmentService';
+import {
+  canUploadInvestmentReceipt,
+  uploadInvestmentReceipt,
+} from '../../services/investmentReceiptService';
+import { pickDocumentImage } from '../../utils/pickImage';
 import { Investment } from '../../types/investment';
 import { AddFundsStackScreenProps } from '../../navigation/types';
 import { colors, spacing } from '../../theme/colors';
@@ -31,6 +37,7 @@ export default function InvestmentDetailsScreen({ navigation, route }: Props) {
   const [investment, setInvestment] = useState<Investment | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
 
   const loadInvestment = useCallback(async () => {
     const investmentId = route.params.investmentId;
@@ -67,6 +74,28 @@ export default function InvestmentDetailsScreen({ navigation, route }: Props) {
       loadInvestment();
     }, [loadInvestment])
   );
+
+  const handleUploadReceipt = async () => {
+    if (!investment) return;
+    const picked = await pickDocumentImage(
+      'Please allow photo library access to upload the investment payment receipt.'
+    );
+    if (!picked) return;
+
+    setIsUploadingReceipt(true);
+    try {
+      await uploadInvestmentReceipt(investment.id, picked.uri, picked.fileName);
+      setInvestment({ ...investment, receiptUploaded: true });
+      Alert.alert('Receipt uploaded', 'The payment receipt was uploaded. It cannot be replaced.');
+    } catch (error) {
+      Alert.alert(
+        'Upload failed',
+        error instanceof Error ? error.message : 'Receipt could not be uploaded.'
+      );
+    } finally {
+      setIsUploadingReceipt(false);
+    }
+  };
 
   const goBack = () => {
     if (navigation.canGoBack()) {
@@ -157,6 +186,37 @@ export default function InvestmentDetailsScreen({ navigation, route }: Props) {
             />
           </View>
         ) : null}
+
+        {investment ? (
+          <View style={styles.receiptCard}>
+            <Text style={styles.receiptTitle}>Payment receipt</Text>
+            {investment.receiptUploaded ? (
+              <Text style={styles.receiptText}>
+                Receipt uploaded. Only the administrator can view it.
+              </Text>
+            ) : canUploadInvestmentReceipt(investment.status, investment.receiptUploaded) ? (
+              <>
+                <Text style={styles.receiptText}>
+                  Add the receipt for the investment amount paid outside the app. After upload it cannot be replaced.
+                </Text>
+                <TouchableOpacity
+                  style={styles.receiptBtn}
+                  activeOpacity={0.85}
+                  onPress={() => void handleUploadReceipt()}
+                  disabled={isUploadingReceipt}
+                >
+                  {isUploadingReceipt ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.receiptBtnText}>Upload receipt</Text>
+                  )}
+                </TouchableOpacity>
+              </>
+            ) : (
+              <Text style={styles.receiptText}>No payment receipt was uploaded.</Text>
+            )}
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -190,6 +250,38 @@ const styles = StyleSheet.create({
   headerText: {
     flex: 1,
     minWidth: 0,
+  },
+  receiptCard: {
+    marginTop: 16,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+  },
+  receiptTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginBottom: 6,
+  },
+  receiptText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textSecondary,
+  },
+  receiptBtn: {
+    marginTop: 12,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  receiptBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
   code: {
     fontSize: 17,

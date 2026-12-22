@@ -10,6 +10,7 @@ export interface Investment {
   detailSubtitle: string;
   status: InvestmentStatus;
   investedDate: string | null;
+  receiptUploaded: boolean;
   completedPeriods: number;
   invested: string;
   currentValue: string;

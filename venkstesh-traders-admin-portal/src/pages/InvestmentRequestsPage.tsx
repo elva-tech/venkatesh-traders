@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { MoreVertical } from 'lucide-react';
+import { Eye, MoreVertical } from 'lucide-react';
 import { AddInvestmentModal } from '../components/AddInvestmentModal';
+import { ReceiptViewerModal } from '../components/ReceiptViewerModal';
 import { AgreementDetailsModal } from '../components/AgreementDetailsModal';
 import { AppHeader } from '../components/AppHeader';
 import { EditApprovedInvestmentModal } from '../components/EditApprovedInvestmentModal';
@@ -42,6 +43,7 @@ export function InvestmentRequestsPage() {
   const navigate = useNavigate();
   const [notice, setNotice] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [receiptId, setReceiptId] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [regenerateId, setRegenerateId] = useState<string | null>(null);
@@ -314,6 +316,22 @@ export function InvestmentRequestsPage() {
                         </span>
                       </td>
                       <td>
+                        <div className="receipt-action-cell">
+                        {!isRenewal &&
+                        (row.status === 'Pending' ||
+                          row.status === 'Under Review' ||
+                          row.status === 'Active' ||
+                          row.status === 'Closed') ? (
+                          <button
+                            type="button"
+                            className="icon-btn receipt-eye-btn"
+                            aria-label="View payment receipt"
+                            title={row.has_receipt ? 'View payment receipt' : 'No receipt uploaded'}
+                            onClick={() => setReceiptId(row.id)}
+                          >
+                            <Eye size={18} />
+                          </button>
+                        ) : null}
                         {showApprovedMenu || showClosedMenu ? (
                           <div
                             className="row-menu"
@@ -405,6 +423,7 @@ export function InvestmentRequestsPage() {
                             Review
                           </button>
                         )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -424,6 +443,12 @@ export function InvestmentRequestsPage() {
           />
         </div>
       </section>
+
+      <ReceiptViewerModal
+        investmentId={receiptId}
+        onClose={() => setReceiptId(null)}
+        onUploaded={() => requests.reload()}
+      />
 
       <AddInvestmentModal
         open={createOpen}

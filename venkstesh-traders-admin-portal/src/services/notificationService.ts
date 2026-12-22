@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import type { AdminNotification, NotificationFilter, NotificationKind } from '../types/admin';
+import { sortByDateDesc } from '../utils/dateOrder';
 import { formatInr, parseRpcError } from '../utils/format';
 
 function asKind(value: unknown): NotificationKind {
@@ -64,9 +65,12 @@ export async function listNotifications(params: {
 
   const payload = (data ?? {}) as Record<string, unknown>;
   return {
-    rows: Array.isArray(payload.rows)
-      ? payload.rows.map((row) => mapRow(row as Record<string, unknown>))
-      : [],
+    rows: sortByDateDesc(
+      Array.isArray(payload.rows)
+        ? payload.rows.map((row) => mapRow(row as Record<string, unknown>))
+        : [],
+      (row) => row.occurred_at
+    ),
     unreadCount: Number(payload.unreadCount ?? 0) || 0,
   };
 }

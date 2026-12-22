@@ -61,6 +61,8 @@ import { colors, spacing } from '../../theme/colors';
 import { AGREEMENT_CHARGES } from '../../data/fundRequest';
 import { getEdgeFunctionErrorMessage } from '../../services/edgeFunctionError';
 import { getSupabaseUrl } from '../../lib/env';
+import { pickDocumentImage, PickedImage } from '../../utils/pickImage';
+import { uploadInvestmentReceipt } from '../../services/investmentReceiptService';
 
 type Props = AddFundsStackScreenProps<'NewFundRequest'>;
 
@@ -86,6 +88,7 @@ export default function NewFundRequestScreen({ navigation }: Props) {
   const [isLoadingOptions, setIsLoadingOptions] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentConfirmationPending, setPaymentConfirmationPending] = useState(false);
+  const [receipt, setReceipt] = useState<PickedImage | null>(null);
 
   const feeSummary = useMemo(
     () => formatInvestmentFeeBreakdown(fundAmount),
@@ -170,6 +173,19 @@ export default function NewFundRequestScreen({ navigation }: Props) {
       clearTimeout(timer);
     };
   }, [hasReferralCode, referralCode]);
+
+  const attachReceiptIfNeeded = async (investmentId: string) => {
+    if (!receipt) return;
+    try {
+      await uploadInvestmentReceipt(investmentId, receipt.uri, receipt.fileName);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Receipt could not be uploaded.';
+      Alert.alert(
+        'Request submitted',
+        `The investment request was submitted, but the receipt was not uploaded. ${message} You can upload it from the investment details.`
+      );
+    }
+  };
 
   const goBackToInvestments = () => {
     if (navigation.canGoBack()) {
@@ -322,6 +338,7 @@ export default function NewFundRequestScreen({ navigation }: Props) {
       }
 
       if (orderData?.already_paid && orderData.investment_id) {
+        await attachReceiptIfNeeded(String(orderData.investment_id));
         Alert.alert('Investment submitted', 'The agreement fee was already paid for this request.');
         navigation.navigate('MyInvestments');
         return;
@@ -387,6 +404,9 @@ export default function NewFundRequestScreen({ navigation }: Props) {
         );
       }
       if (verification?.paid) {
+        if (verification.investment_id) {
+          await attachReceiptIfNeeded(String(verification.investment_id));
+        }
         Alert.alert('Payment successful', 'Your agreement fee was paid separately and your investment request was submitted.');
         navigation.navigate('MyInvestments');
       } else {
@@ -495,6 +515,27 @@ export default function NewFundRequestScreen({ navigation }: Props) {
           <Text style={styles.paydateHint}>
             Auto-set to the next payout day (1st, 5th, 10th, 15th, 20th, or
             25th). Admin can change this when approving the request.
+          </Text>
+
+          <Text style={styles.receiptLabel}>Payment Receipt (Optional)</Text>
+          <TouchableOpacity
+            style={styles.receiptBtn}
+            activeOpacity={0.8}
+            onPress={() => {
+              void pickDocumentImage(
+                'Please allow photo library access to upload the investment payment receipt.'
+              ).then((picked) => {
+                if (picked) setReceipt(picked);
+              });
+            }}
+          >
+            <Ionicons name="image-outline" size={18} color={colors.primary} />
+            <Text style={styles.receiptBtnText}>
+              {receipt ? receipt.fileName : 'Add payment receipt image'}
+            </Text>
+          </TouchableOpacity>
+          <Text style={styles.paydateHint}>
+            Upload the receipt for the investment amount paid outside the app. You can add it later if you skip it now. After upload it cannot be replaced, and only the administrator can view it.
           </Text>
 
           <FormSelectField
@@ -658,6 +699,29 @@ const styles = StyleSheet.create({
   loadingWrap: {
     alignItems: 'center',
     marginBottom: 8,
+  },
+  receiptLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginBottom: 8,
+  },
+  receiptBtn: {
+    minHeight: 48,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  receiptBtnText: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.textPrimary,
   },
   paydateHint: {
     marginTop: -8,

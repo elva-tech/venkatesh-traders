@@ -13,6 +13,7 @@ import type {
   CustomerNominee,
   CustomerProfile,
 } from '../types/admin';
+import { compareDatesDesc, sortByDateAsc, sortByDateDesc } from '../utils/dateOrder';
 import { parseRpcError } from '../utils/format';
 
 function asNumber(value: unknown): number {
@@ -59,9 +60,12 @@ export async function listCustomers(
   }
 
   const payload = (data ?? {}) as Record<string, unknown>;
-  const rows = Array.isArray(payload.rows)
+  const mapped = Array.isArray(payload.rows)
     ? payload.rows.map((row) => mapRow(row as Record<string, unknown>))
     : [];
+  const rows = params.sort === 'joined_asc'
+    ? sortByDateAsc(mapped, (row) => row.joined_at)
+    : sortByDateDesc(mapped, (row) => row.joined_at);
 
   return {
     rows,
@@ -224,24 +228,33 @@ export async function getCustomerDetails(userId: string): Promise<CustomerDetail
       ? payload.banks.map((row) => mapBank(row as Record<string, unknown>))
       : [],
     investments: Array.isArray(payload.investments)
-      ? payload.investments.map((row) => {
-          const investment = row as Record<string, unknown>;
-          return mapInvestment({ ...investment, invested_date: extras.invested_dates?.[String(investment.id)] ?? null });
-        })
+      ? payload.investments
+          .map((row) => {
+            const investment = row as Record<string, unknown>;
+            return mapInvestment({ ...investment, invested_date: extras.invested_dates?.[String(investment.id)] ?? null });
+          })
+          .sort((left, right) => compareDatesDesc(left.invested_date || left.created_at, right.invested_date || right.created_at))
       : [],
     transactions: Array.isArray(payload.transactions)
       ? payload.transactions
           .map((row) => mapLedger(row as Record<string, unknown>))
           .filter((row) => row.transaction_type === 'instant_credit' || row.transaction_type === 'withdrawal')
+          .sort((left, right) => compareDatesDesc(left.occurred_on, right.occurred_on))
       : [],
     withdrawals: Array.isArray(financial.withdrawals)
-      ? financial.withdrawals.map((row) => mapWithdrawal(row as Record<string, unknown>))
+      ? financial.withdrawals
+          .map((row) => mapWithdrawal(row as Record<string, unknown>))
+          .sort((left, right) => compareDatesDesc(left.requested_on, right.requested_on))
       : [],
     monthly_earnings: Array.isArray(financial.monthly_earnings)
-      ? financial.monthly_earnings.map((row) => mapMonthlyEarning(row as Record<string, unknown>))
+      ? financial.monthly_earnings
+          .map((row) => mapMonthlyEarning(row as Record<string, unknown>))
+          .sort((left, right) => compareDatesDesc(left.period_end, right.period_end))
       : [],
     referral_earnings: Array.isArray(financial.referral_earnings)
-      ? financial.referral_earnings.map((row) => mapReferralEarning(row as Record<string, unknown>))
+      ? financial.referral_earnings
+          .map((row) => mapReferralEarning(row as Record<string, unknown>))
+          .sort((left, right) => compareDatesDesc(left.credited_on, right.credited_on))
       : [],
   };
 }

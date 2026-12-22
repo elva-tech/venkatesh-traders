@@ -9,7 +9,9 @@ import { WealthChart } from '../components/WealthChart';
 import { useDashboard } from '../hooks/useDashboard';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import type { ChartRangeMonths } from '../types/admin';
-import { formatCompactInr, formatSignedCount } from '../utils/format';
+import { Activity, TrendingUp } from 'lucide-react';
+import { amountToIndianWords } from '../utils/amountInWords';
+import { formatCompactInr, formatInr, formatSignedCount } from '../utils/format';
 
 export function DashboardPage() {
   const { onOpenMenu } = useOutletContext<AdminOutletContext>();
@@ -30,6 +32,34 @@ export function DashboardPage() {
       />
 
       {error ? <ErrorBanner message={error} onRetry={() => void reload()} /> : null}
+
+      <section className="month-summary">
+        <div className="month-summary-heading">
+          <Activity size={18} />
+          <h2>This Month Summary</h2>
+        </div>
+        <article className="card month-summary-card">
+          <div>
+            <p className="month-summary-label">TOTAL FUNDS</p>
+            <p className="month-summary-value">
+              {isLoading || !data ? '—' : formatInr(data.kpis.newFundsThisMonth)}
+            </p>
+            <p className="month-summary-words">
+              {isLoading || !data
+                ? 'Loading...'
+                : amountToIndianWords(data.kpis.newFundsThisMonth)}
+            </p>
+            <p className="month-summary-footer">
+              {isLoading || !data
+                ? 'New Funds this month'
+                : `New Funds this month · ${data.kpis.newFundCountThisMonth.toLocaleString('en-IN')}`}
+            </p>
+          </div>
+          <div className="month-summary-icon" aria-hidden="true">
+            <TrendingUp size={22} />
+          </div>
+        </article>
+      </section>
 
       <section className="kpi-grid">
         {isLoading || !data ? (

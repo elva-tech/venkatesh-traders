@@ -329,6 +329,108 @@ a {
   font-weight: 600;
 }
 
+.receipt-viewer {
+  width: min(720px, calc(100vw - 32px));
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.receipt-viewer-body {
+  padding: 16px 20px 20px;
+}
+
+.receipt-viewer-body img {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  background: #f6f7f9;
+  border-radius: 12px;
+}
+
+.receipt-upload-field {
+  margin-top: 14px;
+}
+
+.receipt-action-cell {
+  display: flex;
+  align-items: center;
+}
+
+.receipt-eye-btn {
+  margin-right: 8px;
+}
+
+.month-summary {
+  margin-bottom: 18px;
+}
+
+.month-summary-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--navy);
+}
+
+.month-summary-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.month-summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px;
+}
+
+.month-summary-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.month-summary-value {
+  margin: 8px 0 0;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.month-summary-words {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 600;
+  color: #1b7a4e;
+}
+
+.month-summary-footer {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.month-summary-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #e7f6ee;
+  color: #1b7a4e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

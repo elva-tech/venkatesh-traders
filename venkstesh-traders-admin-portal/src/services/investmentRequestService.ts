@@ -14,6 +14,7 @@ import type {
   RenewalDecision,
   UpdateApprovedInvestmentInput,
 } from '../types/admin';
+import { compareDatesDesc } from '../utils/dateOrder';
 import { parseRpcError } from '../utils/format';
 
 function asNumber(value: unknown): number {
@@ -59,6 +60,7 @@ function mapListRow(row: Record<string, unknown>): InvestmentRequestListRow {
     status: asStatus(row.status),
     created_at: String(row.created_at ?? ''),
     invested_date: row.invested_date ? String(row.invested_date).slice(0, 10) : null,
+    has_receipt: Boolean(row.has_receipt),
     mode: asMode(row.mode),
     increment_amount:
       row.increment_amount === null || row.increment_amount === undefined
@@ -86,10 +88,19 @@ export async function listInvestmentRequests(params: {
   }
 
   const payload = (data ?? {}) as Record<string, unknown>;
+  const rows = Array.isArray(payload.rows)
+    ? payload.rows.map((row) => mapListRow(row as Record<string, unknown>))
+    : [];
+  rows.sort((left, right) => {
+    const leftDate = left.invested_date || '';
+    const rightDate = right.invested_date || '';
+    if (!leftDate && !rightDate) return compareDatesDesc(left.created_at, right.created_at);
+    if (!leftDate) return 1;
+    if (!rightDate) return -1;
+    return compareDatesDesc(leftDate, rightDate) || compareDatesDesc(left.created_at, right.created_at);
+  });
   return {
-    rows: Array.isArray(payload.rows)
-      ? payload.rows.map((row) => mapListRow(row as Record<string, unknown>))
-      : [],
+    rows,
     total: asNumber(payload.total),
     limit: asNumber(payload.limit) || params.pageSize,
     offset: asNumber(payload.offset),

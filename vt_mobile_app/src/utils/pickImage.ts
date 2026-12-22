@@ -6,13 +6,12 @@ export type PickedImage = {
   fileName: string;
 };
 
-export async function pickDocumentImage(): Promise<PickedImage | null> {
+export async function pickDocumentImage(
+  permissionMessage = 'Please allow photo library access to upload KYC documents.'
+): Promise<PickedImage | null> {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
-    Alert.alert(
-      'Permission required',
-      'Please allow photo library access to upload KYC documents.'
-    );
+    Alert.alert('Permission required', permissionMessage);
     return null;
   }
 

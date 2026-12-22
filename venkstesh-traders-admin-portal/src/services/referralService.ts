@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import type { ReferralListRow, ReferralPayoutStatus, ReferralsPageData } from '../types/admin';
+import { sortByDateDesc } from '../utils/dateOrder';
 import { parseRpcError } from '../utils/format';
 
 function asNumber(value: unknown): number {
@@ -62,9 +63,12 @@ export async function listReferrals(params: {
       tdsAmount: asNumber(kpis.tdsAmount),
       netCommission: asNumber(kpis.netCommission),
     },
-    rows: Array.isArray(payload.rows)
-      ? payload.rows.map((row) => mapRow(row as Record<string, unknown>))
-      : [],
+    rows: sortByDateDesc(
+      Array.isArray(payload.rows)
+        ? payload.rows.map((row) => mapRow(row as Record<string, unknown>))
+        : [],
+      (row) => row.credited_on || row.created_at
+    ),
     total: asNumber(payload.total),
     limit: asNumber(payload.limit) || params.pageSize,
     offset: asNumber(payload.offset),

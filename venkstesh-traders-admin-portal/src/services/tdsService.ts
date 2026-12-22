@@ -5,6 +5,7 @@ import type {
   TdsQuarterSlice,
   TdsReferralFilingRow,
 } from '../types/admin';
+import { sortByDateDesc } from '../utils/dateOrder';
 import { parseRpcError } from '../utils/format';
 
 function asNumber(value: unknown): number {
@@ -79,14 +80,17 @@ export async function getTdsDashboard(): Promise<TdsDashboardData> {
       fyLabel: String(kpis.fyLabel ?? ''),
       fyShort: String(kpis.fyShort ?? ''),
     },
-    rows: Array.isArray(payload.rows)
+    rows: [...(Array.isArray(payload.rows)
       ? payload.rows.map((row) => mapRow(row as Record<string, unknown>))
-      : [],
-    referralRows: Array.isArray(payload.referral_rows)
-      ? payload.referral_rows.map((row) => mapReferralRow(row as Record<string, unknown>))
-      : [],
-    quarters: Array.isArray(payload.quarters)
+      : [])].sort((left, right) => right.quarter - left.quarter || left.customer_name.localeCompare(right.customer_name)),
+    referralRows: sortByDateDesc(
+      Array.isArray(payload.referral_rows)
+        ? payload.referral_rows.map((row) => mapReferralRow(row as Record<string, unknown>))
+        : [],
+      (row) => row.credited_on
+    ),
+    quarters: [...(Array.isArray(payload.quarters)
       ? payload.quarters.map((row) => mapQuarter(row as Record<string, unknown>))
-      : [],
+      : [])].sort((left, right) => right.quarter - left.quarter),
   };
 }

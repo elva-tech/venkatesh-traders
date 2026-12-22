@@ -28,6 +28,7 @@ import {
   PerformanceSeries,
 } from '../../services/performanceService';
 import { formatInr } from '../../utils/currency';
+import { amountToIndianWords } from '../../utils/amountInWords';
 import {
   formatGainFooter,
   formatInvestmentCountFooter,
@@ -311,6 +312,38 @@ export default function HomeScreen() {
           <Text style={styles.errorText}>{summaryError}</Text>
         ) : null}
 
+        <View style={styles.monthSection}>
+          <View style={styles.monthHeader}>
+            <Feather name="activity" size={18} color={colors.primary} />
+            <Text style={styles.monthTitle}>This Month Summary</Text>
+          </View>
+          <View style={styles.monthCard}>
+            <View style={styles.monthCopy}>
+              <Text style={styles.monthLabel}>TOTAL FUNDS</Text>
+              {isSummaryLoading ? (
+                <ActivityIndicator
+                  size="small"
+                  color={colors.primarySoft}
+                  style={styles.monthLoader}
+                />
+              ) : (
+                <Text style={styles.monthValue}>
+                  {formatInr(summary.newFundsThisMonth)}
+                </Text>
+              )}
+              <Text style={styles.monthWords}>
+                {isSummaryLoading
+                  ? 'Loading...'
+                  : amountToIndianWords(summary.newFundsThisMonth)}
+              </Text>
+              <Text style={styles.monthFooter}>New Funds this month</Text>
+            </View>
+            <View style={styles.monthIconWrap}>
+              <Feather name="trending-up" size={22} color={colors.success} />
+            </View>
+          </View>
+        </View>
+
         <View style={styles.summaryGrid}>
           {summaryCards.map((card) => (
             <View key={card.id} style={styles.summaryCard}>
@@ -500,6 +533,76 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.danger,
     marginBottom: 10,
+  },
+  monthSection: {
+    marginBottom: 16,
+  },
+  monthHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  monthTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  monthCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 18,
+    paddingVertical: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    shadowColor: '#1A2332',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  monthCopy: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  monthLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    color: colors.textSecondary,
+    marginBottom: 8,
+  },
+  monthLoader: {
+    alignSelf: 'flex-start',
+    marginBottom: 8,
+  },
+  monthValue: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    letterSpacing: -0.4,
+  },
+  monthWords: {
+    marginTop: 6,
+    fontSize: 13,
+    fontStyle: 'italic',
+    fontWeight: '600',
+    color: colors.success,
+  },
+  monthFooter: {
+    marginTop: 8,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  monthIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: colors.successBg,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   summaryGrid: {
     flexDirection: 'row',

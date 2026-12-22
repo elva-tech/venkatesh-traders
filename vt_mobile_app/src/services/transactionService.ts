@@ -11,7 +11,7 @@ export async function getUserTransactions(userId: string): Promise<Transaction[]
     )
     .eq('user_id', userId)
     .in('transaction_type', ['instant_credit', 'withdrawal'])
-    .order('transaction_date', { ascending: false })
+    .order('transaction_date', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false });
 
   if (error) {

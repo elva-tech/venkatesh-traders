@@ -71,7 +71,7 @@ export async function getUserAgreements(userId: string): Promise<AgreementListIt
   const [investmentsResult, customerResult] = await Promise.all([
     supabase.from('investments')
       .select('id, code, request_id, fund_amount, invested_date, created_at, status')
-      .eq('user_id', userId).in('status', ['Active', 'Closed']).order('invested_date', { ascending: false }),
+      .eq('user_id', userId).in('status', ['Active', 'Closed']).order('invested_date', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }),
     supabase.from('customers').select('customer_id').eq('user_id', userId).maybeSingle(),
   ]);
   if (investmentsResult.error) throw new Error(investmentsResult.error.message);

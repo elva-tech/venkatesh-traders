@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import type { AgreementListFilter, AgreementListResult, AgreementListRow } from '../types/admin';
+import { sortByDateDesc } from '../utils/dateOrder';
 import { parseRpcError } from '../utils/format';
 
 function asNumber(value: unknown): number {
@@ -76,9 +77,12 @@ export async function listAgreements(params: {
 
   const payload = (data ?? {}) as Record<string, unknown>;
   return {
-    rows: Array.isArray(payload.rows)
-      ? payload.rows.map((row) => mapRow(row as Record<string, unknown>))
-      : [],
+    rows: sortByDateDesc(
+      Array.isArray(payload.rows)
+        ? payload.rows.map((row) => mapRow(row as Record<string, unknown>))
+        : [],
+      (row) => row.invested_date
+    ),
     total: asNumber(payload.total),
     limit: asNumber(payload.limit) || params.pageSize,
     offset: asNumber(payload.offset),

@@ -7,6 +7,7 @@ import {
   type CustomerBankOption,
   type CustomerOption,
 } from '../services/investmentRequestService';
+import { uploadAdminInvestmentReceipt } from '../services/investmentReceiptService';
 
 type Props = {
   open: boolean;
@@ -49,6 +50,8 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -61,6 +64,8 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
     setMenuOpen(false);
     setError(null);
     setFieldErrors({});
+    setReceiptFile(null);
+    setCreatedId(null);
   }, [open]);
 
   useEffect(() => {
@@ -211,15 +216,30 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
 
     setIsSubmitting(true);
     try {
-      const result = await createInvestmentRequest({
-        userId: form.userId,
-        amount,
-        bankAccountId: form.bankAccountId,
-        fundTitle: form.fundTitle.trim(),
-      });
+      let investmentId = createdId;
+      let customerId = form.customerId || null;
+      if (!investmentId) {
+        const result = await createInvestmentRequest({
+          userId: form.userId,
+          amount,
+          bankAccountId: form.bankAccountId,
+          fundTitle: form.fundTitle.trim(),
+        });
+        investmentId = result.id;
+        customerId = result.customer_id;
+        setCreatedId(investmentId);
+      }
+      if (receiptFile) {
+        try {
+          await uploadAdminInvestmentReceipt(investmentId, receiptFile);
+        } catch (uploadError) {
+          const message = uploadError instanceof Error ? uploadError.message : 'Receipt could not be uploaded.';
+          throw new Error(`Investment request was created. Retry uploads only the receipt. ${message}`);
+        }
+      }
       onCreated({
-        customerId: result.customer_id,
-        amount: result.fund_amount,
+        customerId,
+        amount,
       });
       onClose();
     } catch (err) {
@@ -373,6 +393,19 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
                 <input value={form.branchName} placeholder="Auto-populated" readOnly />
               </label>
             </div>
+            <label className="create-field" style={{ marginTop: 14 }}>
+              <span>Payment Receipt (Optional)</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/heic"
+                onChange={(event) => setReceiptFile(event.target.files?.[0] ?? null)}
+              />
+              <small>
+                {receiptFile
+                  ? receiptFile.name
+                  : 'Upload the receipt for the investment amount paid outside the system. The customer can add it later if it is skipped. After upload it cannot be replaced.'}
+              </small>
+            </label>
           </section>
         </div>
 

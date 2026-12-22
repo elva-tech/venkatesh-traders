@@ -31,6 +31,7 @@ export type InvestmentRow = {
   agreement_charges: number;
   created_at: string;
   updated_at: string;
+  receipt_path?: string | null;
 };
 
 export type ActiveInvestmentOption = {
@@ -58,6 +59,7 @@ function mapInvestmentRow(row: InvestmentRow): Investment {
     detailSubtitle: row.detail_subtitle ?? `${row.name} Investment`,
     status: row.status,
     investedDate: row.invested_date || row.created_at || null,
+    receiptUploaded: Boolean(row.receipt_path),
     completedPeriods: Math.max(0, Number(row.completed_interest_periods) || 0),
     invested: amounts.invested,
     currentValue: amounts.currentValueDisplay,
@@ -90,6 +92,7 @@ export async function getUserInvestments(userId: string): Promise<Investment[]> 
     .from('investments')
     .select('*')
     .eq('user_id', userId)
+    .order('invested_date', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -133,6 +136,7 @@ export async function getActiveInvestmentsForWithdrawal(
     .select('id, code, request_id, name, fund_amount, total_earnings, current_value, invested_date, created_at')
     .eq('user_id', userId)
     .eq('status', 'Active')
+    .order('invested_date', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false });
 
   if (error) {

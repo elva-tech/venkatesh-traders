@@ -6,6 +6,7 @@ import type {
   ReportKind,
   ReportSheet,
 } from '../types/admin';
+import { sortByDateDesc } from '../utils/dateOrder';
 import { parseRpcError } from '../utils/format';
 
 function asFormat(value: unknown): ReportFormat {
@@ -97,9 +98,12 @@ export async function listGeneratedReports(): Promise<GeneratedReportRow[]> {
     throw new Error(parseRpcError(error));
   }
 
-  return Array.isArray(data)
-    ? data.map((row) => mapHistory(row as Record<string, unknown>))
-    : [];
+  return sortByDateDesc(
+    Array.isArray(data)
+      ? data.map((row) => mapHistory(row as Record<string, unknown>))
+      : [],
+    (row) => row.created_at || String(row.generated_date ?? '')
+  );
 }
 
 export async function getGeneratedReport(id: string): Promise<{

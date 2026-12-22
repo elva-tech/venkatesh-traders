@@ -9,13 +9,23 @@ export function readPortalSession(): PortalSession | null {
       return null;
     }
     const parsed = JSON.parse(raw) as PortalSession;
-    if (!parsed?.username) {
+    if (!parsed?.username || !parsed.token) {
       return null;
     }
     return parsed;
   } catch {
     return null;
   }
+}
+
+export async function validatePortalSession(token: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('admin_portal_validate_session', {
+    p_token: token,
+  });
+  if (error) {
+    return false;
+  }
+  return data === true;
 }
 
 export function writePortalSession(username: string, token?: string): PortalSession {

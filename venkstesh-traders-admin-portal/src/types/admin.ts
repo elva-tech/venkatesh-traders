@@ -20,6 +20,8 @@ export type DashboardKpis = {
   pendingRequests: number;
   pendingInvestments: number;
   pendingWithdrawals: number;
+  newFundsThisMonth: number;
+  newFundCountThisMonth: number;
 };
 
 export type WealthPoint = {
@@ -232,6 +234,7 @@ export type InvestmentRequestListRow = {
   status: InvestmentRequestStatus;
   created_at: string;
   invested_date: string | null;
+  has_receipt: boolean;
   mode: AgreementRenewalMode | null;
   increment_amount: number | null;
   agreement_id: string | null;

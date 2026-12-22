@@ -33,6 +33,8 @@ export async function getDashboard(months: ChartRangeMonths): Promise<DashboardD
       pendingRequests: asNumber(kpis.pendingRequests),
       pendingInvestments: asNumber(kpis.pendingInvestments),
       pendingWithdrawals: asNumber(kpis.pendingWithdrawals),
+      newFundsThisMonth: asNumber(kpis.newFundsThisMonth),
+      newFundCountThisMonth: asNumber(kpis.newFundCountThisMonth),
     },
     wealthSeries: Array.isArray(payload.wealthSeries)
       ? payload.wealthSeries.map((point) => {

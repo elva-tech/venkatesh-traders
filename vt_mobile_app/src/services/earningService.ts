@@ -177,7 +177,7 @@ export async function getUserMonthlyEarnings(
     )
     .eq('user_id', userId)
     .gt('completed_interest_periods', 0)
-    .order('invested_date', { ascending: false }),
+    .order('invested_date', { ascending: false, nullsFirst: false }),
     supabase.rpc('get_my_referral_history'),
   ]);
 
@@ -224,7 +224,6 @@ export async function getUserMonthlyEarnings(
     });
   }
 
-  // Newest period first
   expanded.sort((a, b) => {
     const [ad, am, ay] = a.payoutDateLabel.split('/').map(Number);
     const [bd, bm, by] = b.payoutDateLabel.split('/').map(Number);
