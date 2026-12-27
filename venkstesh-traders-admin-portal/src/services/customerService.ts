@@ -377,7 +377,8 @@ export type CreateCustomerInput = {
   fullName: string;
   email: string;
   mobile: string;
-  dateOfBirth: string;
+  dateOfBirth: string | null;
+  customerDate: string;
   panNumber: string;
   aadhaarNumber: string;
   nomineeName: string;
@@ -407,6 +408,7 @@ export async function createCustomer(
     p_email: input.email,
     p_mobile: input.mobile,
     p_date_of_birth: input.dateOfBirth,
+    p_customer_date: input.customerDate,
     p_pan_number: input.panNumber,
     p_aadhaar_number: input.aadhaarNumber,
     p_nominee_name: input.nomineeName,

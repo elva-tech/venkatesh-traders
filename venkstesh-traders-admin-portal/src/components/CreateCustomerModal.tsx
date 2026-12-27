@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Calendar, X } from 'lucide-react';
 import { createCustomer, type CreateCustomerInput } from '../services/customerService';
+import { kolkataTodayIso } from '../utils/format';
 
 const RELATIONSHIPS = [
   'Spouse',
@@ -24,6 +25,7 @@ type FormState = {
   email: string;
   phone: string;
   dateOfBirth: string;
+  customerDate: string;
   panNumber: string;
   aadhaarNumber: string;
   nomineeName: string;
@@ -46,6 +48,7 @@ const EMPTY: FormState = {
   email: '',
   phone: '',
   dateOfBirth: '',
+  customerDate: kolkataTodayIso(),
   panNumber: '',
   aadhaarNumber: '',
   nomineeName: '',
@@ -126,8 +129,9 @@ function parseDobToIso(value: string): string | null {
 }
 
 function validateDob(value: string): string | null {
+  if (!value.trim()) return null;
   const iso = parseDobToIso(value);
-  if (!iso) return 'Select a date of birth.';
+  if (!iso) return 'Enter a valid date of birth.';
   const date = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(date.getTime())) return 'Enter a valid date of birth.';
   const today = new Date();
@@ -147,6 +151,7 @@ function validateForm(form: FormState): FieldErrors {
   if (phoneError) errors.phone = phoneError;
   const dobError = validateDob(form.dateOfBirth);
   if (dobError) errors.dateOfBirth = dobError;
+  if (!form.customerDate) errors.customerDate = 'Select the customer date.';
   const panError = validatePan(form.panNumber);
   if (panError) errors.panNumber = panError;
   if (digitsOnly(form.aadhaarNumber).length !== 12) {
@@ -206,7 +211,7 @@ export function CreateCustomerModal({ open, onClose, onCreated }: Props) {
     if (!open) {
       return;
     }
-    setForm(EMPTY);
+    setForm({ ...EMPTY, customerDate: kolkataTodayIso() });
     setErrors({});
     setSubmitError(null);
   }, [open]);
@@ -248,16 +253,13 @@ export function CreateCustomerModal({ open, onClose, onCreated }: Props) {
     }
 
     const dobIso = parseDobToIso(form.dateOfBirth);
-    if (!dobIso) {
-      setErrors((prev) => ({ ...prev, dateOfBirth: 'Select a date of birth.' }));
-      return;
-    }
 
     const payload: CreateCustomerInput = {
       fullName: form.fullName.trim(),
       email: form.email.trim(),
       mobile: digitsOnly(form.phone),
       dateOfBirth: dobIso,
+      customerDate: form.customerDate,
       panNumber: form.panNumber.replace(/\s/g, '').toUpperCase(),
       aadhaarNumber: digitsOnly(form.aadhaarNumber),
       nomineeName: form.nomineeName.trim(),
@@ -345,7 +347,18 @@ export function CreateCustomerModal({ open, onClose, onCreated }: Props) {
               </label>
 
               <label className="create-field">
-                <span>Date of Birth *</span>
+                <span>Customer Date *</span>
+                <input
+                  type="date"
+                  value={form.customerDate}
+                  onChange={(event) => update('customerDate', event.target.value)}
+                />
+                {errors.customerDate ? <em>{errors.customerDate}</em> : null}
+                <small>Past or future dates are allowed. The customer list uses this date.</small>
+              </label>
+
+              <label className="create-field">
+                <span>Date of Birth</span>
                 <div className="dob-input">
                   <input
                     ref={dobInputRef}

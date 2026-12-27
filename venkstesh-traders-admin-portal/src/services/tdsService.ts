@@ -27,6 +27,8 @@ function mapRow(row: Record<string, unknown>): TdsFilingRow {
     invested_date: String(row.invested_date ?? ''),
     period_from: String(row.period_from ?? ''),
     period_to: String(row.period_to ?? ''),
+    credited_date: String(row.credited_date ?? row.period_to ?? ''),
+    period_no: asNumber(row.period_no),
   };
 }
 
@@ -86,7 +88,7 @@ export async function getTdsDashboard(): Promise<TdsDashboardData> {
     },
     rows: [...(Array.isArray(payload.rows)
       ? payload.rows.map((row) => mapRow(row as Record<string, unknown>))
-      : [])].sort((left, right) => right.period_to.localeCompare(left.period_to) || left.customer_name.localeCompare(right.customer_name)),
+      : [])].sort((left, right) => right.credited_date.localeCompare(left.credited_date) || left.customer_name.localeCompare(right.customer_name)),
     referralRows: sortByDateDesc(
       Array.isArray(payload.referral_rows)
         ? payload.referral_rows.map((row) => mapReferralRow(row as Record<string, unknown>))

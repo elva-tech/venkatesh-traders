@@ -146,12 +146,13 @@ export function TdsPage() {
                       <th>TDS AMOUNT</th>
                       <th>PERIOD FROM</th>
                       <th>PERIOD TO</th>
+                      <th>CREDITED DATE</th>
                       <th>PERIOD</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.rows.map((row) => (
-                      <tr key={`${row.investment_id}-${row.quarter}`}>
+                      <tr key={`${row.investment_id}-${row.period_no || row.credited_date}`}>
                         <td>
                           <strong>{row.customer_name}</strong>
                         </td>
@@ -165,6 +166,7 @@ export function TdsPage() {
                         </td>
                         <td>{formatDate(row.period_from)}</td>
                         <td>{formatDate(row.period_to)}</td>
+                        <td>{formatDate(row.credited_date)}</td>
                         <td>{row.period}</td>
                       </tr>
                     ))}
