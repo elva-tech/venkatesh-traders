@@ -35,7 +35,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: 'account-3',
         question: 'Can I update my profile details after registration?',
         answer:
-          'Yes. Go to More → Profile to review and update your personal information. Some changes, such as identity documents, may require re-verification before they take effect.',
+          'Yes. Go to More → Profile → Edit Profile to update your name, email, phone, PAN, date of birth, and address. Date of birth can be left blank. Bank accounts and nominees can also be edited from More → Bank Details and More → Nominees.',
       },
       {
         id: 'account-4',
@@ -139,7 +139,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: 'withdrawals-7',
         question: 'On which dates can I request a withdrawal?',
         answer:
-          'A withdrawal request is open only for the six days ending on your investment day of the month. If you invested on 15 January, you can request a withdrawal on the 10th to the 15th of each later month, such as 10 to 15 February. Other days are locked. The app shows the next allowed dates if you try on a locked day.',
+          'Withdrawals are locked on your investment day and the four dates before it. If you invested on the 25th, withdrawals are locked on the 21st, 22nd, 23rd, 24th and 25th. You can request a withdrawal on the other dates, such as the 26th through the 20th of the next month. The app shows the locked dates if you try on a locked day.',
       },
     ],
   },
@@ -183,7 +183,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: 'banking-1',
         question: 'How do I add a new bank account?',
         answer:
-          'Go to More → Bank Details → Add Bank Account. Enter the account holder name, account number, IFSC code, and bank name. This account can then be used for fund requests and withdrawals.',
+          'Go to More → Bank Details → Add Bank Account. Enter the account holder name, account number, IFSC code, and bank name. This account can then be used for fund requests and withdrawals. To change a saved account, open More → Bank Details and tap Edit on that account.',
       },
       {
         id: 'banking-2',

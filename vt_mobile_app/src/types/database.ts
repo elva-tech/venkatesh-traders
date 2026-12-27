@@ -15,7 +15,7 @@ export type Database = {
           full_name: string;
           mobile_number: string;
           email_address: string;
-          date_of_birth: string;
+          date_of_birth: string | null;
           address: string;
           authorized: boolean;
           mobile_verified: boolean;
@@ -28,7 +28,7 @@ export type Database = {
           full_name: string;
           mobile_number: string;
           email_address: string;
-          date_of_birth: string;
+          date_of_birth?: string | null;
           address: string;
           authorized: boolean;
           mobile_verified?: boolean;

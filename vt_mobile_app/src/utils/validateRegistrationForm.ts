@@ -38,7 +38,6 @@ export function validateRegistrationForm(
     if (emailError) errors.emailAddress = emailError;
   }
 
-  if (isEmpty(values.dateOfBirth)) errors.dateOfBirth = 'Date of birth is required';
   if (isEmpty(values.address)) errors.address = 'Full address is required';
 
   if (isEmpty(values.aadhaarNumber)) {

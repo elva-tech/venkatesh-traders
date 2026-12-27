@@ -3,12 +3,15 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import MoreScreen from '../screens/more/MoreScreen';
 import MyBankAccountsScreen from '../screens/more/MyBankAccountsScreen';
 import AddBankAccountScreen from '../screens/more/AddBankAccountScreen';
+import EditBankAccountScreen from '../screens/more/EditBankAccountScreen';
 import MyNomineesScreen from '../screens/more/MyNomineesScreen';
 import AddNomineeScreen from '../screens/more/AddNomineeScreen';
+import EditNomineeScreen from '../screens/more/EditNomineeScreen';
 import AgreementsScreen from '../screens/more/AgreementsScreen';
 import EarningsScreen from '../screens/more/EarningsScreen';
 import ReferEarnScreen from '../screens/more/ReferEarnScreen';
 import MyProfileScreen from '../screens/more/MyProfileScreen';
+import EditProfileScreen from '../screens/more/EditProfileScreen';
 import SettingsScreen from '../screens/more/SettingsScreen';
 import TransactionsScreen from '../screens/more/TransactionsScreen';
 import FaqScreen from '../screens/more/FaqScreen';
@@ -33,6 +36,11 @@ export default function MoreStackNavigator() {
         options={{ animation: 'slide_from_right' }}
       />
       <Stack.Screen
+        name="EditBankAccount"
+        component={EditBankAccountScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
+      <Stack.Screen
         name="MyNominees"
         component={MyNomineesScreen}
         options={{ animation: 'slide_from_right' }}
@@ -40,6 +48,11 @@ export default function MoreStackNavigator() {
       <Stack.Screen
         name="AddNominee"
         component={AddNomineeScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
+      <Stack.Screen
+        name="EditNominee"
+        component={EditNomineeScreen}
         options={{ animation: 'slide_from_right' }}
       />
       <Stack.Screen
@@ -60,6 +73,11 @@ export default function MoreStackNavigator() {
       <Stack.Screen
         name="MyProfile"
         component={MyProfileScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
+      <Stack.Screen
+        name="EditProfile"
+        component={EditProfileScreen}
         options={{ animation: 'slide_from_right' }}
       />
       <Stack.Screen

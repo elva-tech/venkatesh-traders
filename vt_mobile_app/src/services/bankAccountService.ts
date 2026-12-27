@@ -123,6 +123,90 @@ export async function createBankAccount(
   }
 }
 
+export type BankAccountEditDetails = {
+  id: string;
+  accountHolderName: string;
+  accountNumber: string;
+  ifscCode: string;
+  bankName: string;
+  branchName: string;
+  accountType: BankAccountType;
+};
+
+export async function getBankAccountDetails(
+  userId: string,
+  bankAccountId: string
+): Promise<BankAccountEditDetails | null> {
+  const { data, error } = await supabase
+    .from('bank_accounts')
+    .select(
+      'id, account_holder_name, account_number, ifsc_code, bank_name, branch_name, account_type'
+    )
+    .eq('user_id', userId)
+    .eq('id', bankAccountId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return {
+    id: data.id,
+    accountHolderName: data.account_holder_name?.trim() || '',
+    accountNumber: data.account_number?.trim() || '',
+    ifscCode: data.ifsc_code?.trim().toUpperCase() || '',
+    bankName: data.bank_name?.trim() || '',
+    branchName: data.branch_name?.trim() || '',
+    accountType: data.account_type === 'Current' ? 'Current' : 'Savings',
+  };
+}
+
+export type UpdateBankAccountInput = {
+  accountHolderName: string;
+  accountNumber: string;
+  ifscCode: string;
+  bankName: string;
+  branchName: string;
+  accountType: BankAccountType;
+};
+
+export async function updateBankAccount(
+  userId: string,
+  bankAccountId: string,
+  input: UpdateBankAccountInput
+): Promise<void> {
+  const ifscCode = input.ifscCode.trim().toUpperCase();
+  const bankName = input.bankName.trim() || resolveBankName(ifscCode);
+  const branchName = input.branchName.trim();
+
+  const { data, error } = await supabase
+    .from('bank_accounts')
+    .update({
+      account_holder_name: input.accountHolderName.trim(),
+      account_number: input.accountNumber.trim(),
+      ifsc_code: ifscCode,
+      bank_name: bankName,
+      branch_name: branchName || null,
+      account_type: input.accountType,
+    })
+    .eq('user_id', userId)
+    .eq('id', bankAccountId)
+    .select('id')
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data) {
+    throw new Error('Bank account was not found.');
+  }
+}
+
 export async function verifyBankAccountOwnership(
   userId: string,
   bankAccountId: string

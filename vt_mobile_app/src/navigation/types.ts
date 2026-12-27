@@ -21,12 +21,15 @@ export type MoreStackParamList = {
   Menu: undefined;
   MyBankAccounts: undefined;
   AddBankAccount: undefined;
+  EditBankAccount: { bankAccountId: string };
   MyNominees: undefined;
   AddNominee: undefined;
+  EditNominee: { nomineeId: string };
   Agreements: { renewInvestmentId?: string; notice?: string } | undefined;
   Earnings: undefined;
   ReferEarn: undefined;
   MyProfile: undefined;
+  EditProfile: undefined;
   Settings: undefined;
   LegalDocument: { documentId: 'terms' | 'privacy' | 'about' };
   Transactions: undefined;

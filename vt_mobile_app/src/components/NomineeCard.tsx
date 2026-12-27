@@ -1,13 +1,15 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { NomineeListItem } from '../types/nominee';
 import { colors } from '../theme/colors';
 
 type Props = {
   nominee: NomineeListItem;
+  onEdit?: () => void;
 };
 
-export default function NomineeCard({ nominee }: Props) {
+export default function NomineeCard({ nominee, onEdit }: Props) {
   return (
     <View style={styles.card}>
       <View style={styles.topRow}>
@@ -28,6 +30,17 @@ export default function NomineeCard({ nominee }: Props) {
         <Text style={styles.footerLabel}>AADHAAR</Text>
         <Text style={styles.footerValue}>{nominee.maskedAadhaar}</Text>
       </View>
+
+      {onEdit ? (
+        <TouchableOpacity
+          style={styles.editBtn}
+          activeOpacity={0.85}
+          onPress={onEdit}
+        >
+          <Ionicons name="create-outline" size={16} color={colors.primary} />
+          <Text style={styles.editBtnText}>Edit</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }
@@ -94,5 +107,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: colors.textPrimary,
+  },
+  editBtn: {
+    marginTop: 12,
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+  editBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.primary,
   },
 });

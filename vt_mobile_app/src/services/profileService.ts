@@ -7,7 +7,8 @@ type ProfileRow = {
   full_name: string;
   mobile_number: string;
   email_address: string;
-  date_of_birth: string;
+  date_of_birth: string | null;
+  address: string;
 };
 
 type KycRow = {
@@ -141,6 +142,120 @@ export async function completeMpinRecovery(
   }
 }
 
+export type ProfileUpdateInput = {
+  fullName: string;
+  emailAddress: string;
+  mobileNumber: string;
+  panNumber: string;
+  dateOfBirthIso: string | null;
+  address: string;
+};
+
+export async function updateUserProfile(
+  userId: string,
+  input: ProfileUpdateInput
+): Promise<void> {
+  const fullName = input.fullName.trim();
+  const emailAddress = input.emailAddress.trim().toLowerCase();
+  const mobileNumber = input.mobileNumber.replace(/\D/g, '').slice(-10);
+  const panNumber = input.panNumber.trim().toUpperCase();
+  const address = input.address.trim();
+
+  const { data: currentProfile, error: currentError } = await supabase
+    .from('profiles')
+    .select('email_address, mobile_number')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (currentError) {
+    throw new Error(currentError.message);
+  }
+
+  const currentEmail = currentProfile?.email_address?.trim().toLowerCase() || '';
+  const currentMobile = (currentProfile?.mobile_number || '').replace(/\D/g, '').slice(-10);
+  const emailChanged = currentEmail !== emailAddress;
+  const mobileChanged = currentMobile !== mobileNumber;
+
+  if (emailChanged || mobileChanged) {
+    const { data: comboAvailable, error: comboError } = await supabase.rpc(
+      'is_email_mobile_combo_available',
+      {
+        p_email: emailAddress,
+        p_mobile: mobileNumber,
+      }
+    );
+    if (comboError) {
+      throw new Error(comboError.message);
+    }
+    if (comboAvailable === false) {
+      throw new Error(
+        'Another account already uses this email and mobile number combination.'
+      );
+    }
+  }
+
+  const { error: profileError } = await supabase
+    .from('profiles')
+    .update({
+      full_name: fullName,
+      email_address: emailAddress,
+      mobile_number: mobileNumber,
+      date_of_birth: input.dateOfBirthIso,
+      address,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('user_id', userId);
+
+  if (profileError) {
+    const message = profileError.message.toLowerCase();
+    if (message.includes('idx_profiles_email_mobile_combo') || message.includes('duplicate')) {
+      throw new Error(
+        'Another account already uses this email and mobile number combination.'
+      );
+    }
+    throw new Error(profileError.message);
+  }
+
+  const { data: kyc, error: kycLookupError } = await supabase
+    .from('kyc_documents')
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (kycLookupError) {
+    throw new Error(kycLookupError.message);
+  }
+
+  if (!kyc) {
+    throw new Error('KYC details were not found for this account.');
+  }
+
+  const { error: kycError } = await supabase
+    .from('kyc_documents')
+    .update({ pan_number: panNumber })
+    .eq('user_id', userId);
+
+  if (kycError) {
+    throw new Error(kycError.message);
+  }
+
+  if (emailChanged || mobileChanged) {
+    const authUpdate: { email?: string; phone?: string } = {};
+    if (emailChanged) {
+      authUpdate.email = emailAddress;
+    }
+    if (mobileChanged) {
+      authUpdate.phone = `+91${mobileNumber}`;
+    }
+    const { error: authError } = await supabase.auth.updateUser(authUpdate);
+    if (authError) {
+      throw new Error(
+        `Profile details were saved, but sign-in details could not be updated: ${authError.message}`
+      );
+    }
+  }
+}
+
 export async function getUserProfileDetails(
   userId: string,
   fallbackEmail?: string | null
@@ -148,7 +263,7 @@ export async function getUserProfileDetails(
   const [profileResult, kycResult, customerResult] = await Promise.all([
     supabase
       .from('profiles')
-      .select('full_name, mobile_number, email_address, date_of_birth')
+      .select('full_name, mobile_number, email_address, date_of_birth, address')
       .eq('user_id', userId)
       .maybeSingle(),
     supabase
@@ -196,6 +311,8 @@ export async function getUserProfileDetails(
     mobileNumber: profile.mobile_number.trim(),
     emailAddress,
     dateOfBirth: formatProfileDateOfBirth(profile.date_of_birth),
+    dateOfBirthIso: profile.date_of_birth?.slice(0, 10) || null,
+    address: profile.address?.trim() || '',
     panNumber: kyc?.pan_number?.trim() || null,
     customerId,
     verified: Boolean(kyc),

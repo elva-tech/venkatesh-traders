@@ -63,7 +63,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
         heading: '4. Withdrawals',
         paragraphs: [
           'You may request full or partial withdrawals of principal without renewing an expired agreement. An expired agreement stays marked Expired. Full withdrawal closes the investment after approval and settlement. Partial withdrawal reduces principal, and future interest accrues on the revised principal. Interest already credited is separate from the withdrawal amount and continues to be credited while the investment remains Active.',
-          'A withdrawal request can be submitted only during the six days ending on the investment day of the month. If the invested date is the 15th, requests are accepted on the 10th, 11th, 12th, 13th, 14th, and 15th of each month. Requests on the other days are locked, and the App shows the next allowed dates. The withdrawal amount is the requested principal. Agreement charges are not deducted from withdrawals. Processing, Approved, Rejected, and Paid statuses are operational stages; payout timing depends on verification and banking cycles.',
+          'A withdrawal request is locked on the investment day and the four dates before it. If the invested date is the 25th, requests are locked on the 21st, 22nd, 23rd, 24th, and 25th. Requests are accepted on the other dates, including the 26th through the 20th of the next month, and the App shows the locked dates when a request is attempted on a locked day. The withdrawal amount is the requested principal. Agreement charges are not deducted from withdrawals. Processing, Approved, Rejected, and Paid statuses are operational stages; payout timing depends on verification and banking cycles.',
         ],
       },
       {
@@ -193,7 +193,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
         heading: 'How the model works',
         paragraphs: [
           'Customers register with KYC and bank details, submit a titled fund request, and pay the ₹1,000 agreement charge. Operators review each request. Once Active, interest is tracked in 30-day periods on principal after the invested date and scheduled pay date, with TDS reflected as configured. The agreement lasts 365 days and is then marked Expired. Interest continues after expiry. Renewal is optional.',
-          'Withdrawals are principal only and can be full (exit) or partial (principal reduction). They do not require an agreement renewal. A request is accepted only on the six days ending on the investment day of each month. Approvals and rejections generate in-app notifications.',
+          'Withdrawals are principal only and can be full (exit) or partial (principal reduction). They do not require an agreement renewal. A request is locked on the investment day and the four dates before it, and accepted on the other dates. Approvals and rejections generate in-app notifications.',
         ],
       },
       {

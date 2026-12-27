@@ -177,7 +177,6 @@ export default function CreateAccountScreen({ navigation }: Props) {
           />
           <RegistrationDateField
             label="Date of Birth"
-            required
             value={form.dateOfBirth}
             onChange={(value) => updateField('dateOfBirth', value)}
             error={errors.dateOfBirth}

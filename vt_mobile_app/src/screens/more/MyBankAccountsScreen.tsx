@@ -143,7 +143,14 @@ export default function MyBankAccountsScreen({ navigation }: Props) {
             ) : null}
           </View>
         }
-        renderItem={({ item }) => <BankAccountCard account={item} />}
+        renderItem={({ item }) => (
+          <BankAccountCard
+            account={item}
+            onEdit={() =>
+              navigation.navigate('EditBankAccount', { bankAccountId: item.id })
+            }
+          />
+        )}
         ListEmptyComponent={
           !isLoading ? (
             <View style={styles.empty}>

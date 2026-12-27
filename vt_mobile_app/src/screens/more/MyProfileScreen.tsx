@@ -207,6 +207,15 @@ export default function MyProfileScreen({ navigation }: Props) {
             </View>
           </View>
 
+          <TouchableOpacity
+            style={styles.editBtn}
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('EditProfile')}
+          >
+            <Ionicons name="create-outline" size={18} color="#FFFFFF" />
+            <Text style={styles.editBtnText}>Edit Profile</Text>
+          </TouchableOpacity>
+
           {/* Personal Information */}
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Personal Information</Text>
@@ -235,10 +244,16 @@ export default function MyProfileScreen({ navigation }: Props) {
                 {formatDisplayValue(profile.emailAddress)}
               </Text>
             </View>
-            <View style={[styles.infoBlock, styles.infoBlockLast]}>
+            <View style={styles.infoBlock}>
               <Text style={styles.infoLabel}>PHONE NUMBER</Text>
               <Text style={styles.infoValue}>
                 {formatDisplayValue(profile.mobileNumber)}
+              </Text>
+            </View>
+            <View style={[styles.infoBlock, styles.infoBlockLast]}>
+              <Text style={styles.infoLabel}>ADDRESS</Text>
+              <Text style={styles.infoValue}>
+                {formatDisplayValue(profile.address)}
               </Text>
             </View>
           </View>
@@ -419,6 +434,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
     fontWeight: '500',
+  },
+  editBtn: {
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  editBtnText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
   },
   cardTitle: {
     fontSize: 16,

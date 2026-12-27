@@ -13,8 +13,11 @@ const MONTHS = [
   'Dec',
 ];
 
-export function formatProfileDateOfBirth(isoDate: string): string {
-  if (isoDate?.slice(0, 10) === '1900-01-01') {
+export function formatProfileDateOfBirth(isoDate: string | null | undefined): string {
+  if (!isoDate?.trim()) {
+    return '—';
+  }
+  if (isoDate.slice(0, 10) === '1900-01-01') {
     return 'Unknown';
   }
 

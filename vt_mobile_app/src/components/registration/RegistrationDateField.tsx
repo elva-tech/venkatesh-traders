@@ -52,7 +52,9 @@ export default function RegistrationDateField({
         activeOpacity={0.75}
         onPress={() => setShowPicker(true)}
       >
-        <Text style={styles.value}>{value}</Text>
+        <Text style={[styles.value, !value ? styles.placeholder : null]}>
+          {value || 'Optional'}
+        </Text>
         <Ionicons name="calendar-outline" size={20} color={authColors.textMuted} />
       </TouchableOpacity>
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -101,6 +103,9 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 15,
     color: authColors.textDark,
+  },
+  placeholder: {
+    color: authColors.textMuted,
   },
   error: {
     marginTop: 6,

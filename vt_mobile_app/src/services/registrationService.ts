@@ -14,7 +14,10 @@ export type RegistrationResult = {
   mobileNumber: string;
 };
 
-function toIsoDate(dateOfBirth: string): string {
+function toIsoDate(dateOfBirth: string): string | null {
+  if (!dateOfBirth.trim()) {
+    return null;
+  }
   const date = parseDateOfBirth(dateOfBirth);
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');

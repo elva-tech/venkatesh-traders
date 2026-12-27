@@ -101,6 +101,85 @@ export async function createNominee(
   }
 }
 
+export type NomineeEditDetails = {
+  id: string;
+  nomineeName: string;
+  relationship: string;
+  nomineeAadhaar: string;
+  nomineeMobile: string;
+  nomineePan: string;
+};
+
+export async function getNomineeDetails(
+  userId: string,
+  nomineeId: string
+): Promise<NomineeEditDetails | null> {
+  const { data, error } = await supabase
+    .from('nominees')
+    .select(
+      'id, nominee_name, relationship, nominee_aadhaar, nominee_mobile, nominee_pan'
+    )
+    .eq('user_id', userId)
+    .eq('id', nomineeId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return {
+    id: data.id,
+    nomineeName: data.nominee_name?.trim() || '',
+    relationship: data.relationship?.trim() || '',
+    nomineeAadhaar: data.nominee_aadhaar?.replace(/\D/g, '') || '',
+    nomineeMobile: data.nominee_mobile?.replace(/\D/g, '').slice(-10) || '',
+    nomineePan: data.nominee_pan?.trim().toUpperCase() || '',
+  };
+}
+
+export type UpdateNomineeInput = {
+  nomineeName: string;
+  relationship: string;
+  nomineeAadhaar: string;
+  nomineeMobile: string;
+  nomineePan: string;
+};
+
+export async function updateNominee(
+  userId: string,
+  nomineeId: string,
+  input: UpdateNomineeInput
+): Promise<void> {
+  const nomineeMobile = input.nomineeMobile.replace(/\D/g, '').slice(-10);
+  const nomineePan = input.nomineePan.trim().toUpperCase();
+
+  const { data, error } = await supabase
+    .from('nominees')
+    .update({
+      nominee_name: input.nomineeName.trim(),
+      relationship: input.relationship.trim(),
+      nominee_aadhaar: input.nomineeAadhaar.replace(/\D/g, ''),
+      nominee_mobile: nomineeMobile || null,
+      nominee_pan: nomineePan || null,
+    })
+    .eq('user_id', userId)
+    .eq('id', nomineeId)
+    .select('id')
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data) {
+    throw new Error('Nominee was not found.');
+  }
+}
+
 export async function verifyNomineeOwnership(
   userId: string,
   nomineeId: string

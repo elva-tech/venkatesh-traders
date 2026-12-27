@@ -143,7 +143,14 @@ export default function MyNomineesScreen({ navigation }: Props) {
             ) : null}
           </View>
         }
-        renderItem={({ item }) => <NomineeCard nominee={item} />}
+        renderItem={({ item }) => (
+          <NomineeCard
+            nominee={item}
+            onEdit={() =>
+              navigation.navigate('EditNominee', { nomineeId: item.id })
+            }
+          />
+        )}
         ListEmptyComponent={
           !isLoading ? (
             <View style={styles.empty}>

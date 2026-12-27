@@ -1,13 +1,15 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { BankAccount } from '../types/bankAccount';
 import { colors } from '../theme/colors';
 
 type Props = {
   account: BankAccount;
+  onEdit?: () => void;
 };
 
-export default function BankAccountCard({ account }: Props) {
+export default function BankAccountCard({ account, onEdit }: Props) {
   const isPrimary = account.isPrimary;
   const badgeBg = isPrimary ? colors.successBg : colors.closedBg;
   const badgeText = isPrimary ? colors.successText : colors.closedText;
@@ -43,6 +45,17 @@ export default function BankAccountCard({ account }: Props) {
           <Text style={styles.footerValue}>{account.accountType}</Text>
         </View>
       </View>
+
+      {onEdit ? (
+        <TouchableOpacity
+          style={styles.editBtn}
+          activeOpacity={0.85}
+          onPress={onEdit}
+        >
+          <Ionicons name="create-outline" size={16} color={colors.primary} />
+          <Text style={styles.editBtnText}>Edit</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }
@@ -129,5 +142,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: colors.textPrimary,
+  },
+  editBtn: {
+    marginTop: 12,
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+  editBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.primary,
   },
 });
