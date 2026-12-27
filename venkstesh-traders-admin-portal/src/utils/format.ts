@@ -217,6 +217,15 @@ export function withdrawalStatusLabel(
   return 'Pending';
 }
 
+export function kolkataTodayIso(date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
 export function formatTimeIst(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {

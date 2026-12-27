@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
@@ -14,6 +14,7 @@ import {
   formatDate,
   formatInr,
   formatTimeIst,
+  kolkataTodayIso,
   maskBankAccount,
   withdrawalStatusLabel,
 } from '../utils/format';
@@ -61,11 +62,18 @@ export function WithdrawalsPage() {
   const from = total === 0 ? 0 : (withdrawals.page - 1) * withdrawals.pageSize + 1;
   const to = Math.min(withdrawals.page * withdrawals.pageSize, total);
 
-  async function onDecide(row: WithdrawalListRow, action: WithdrawalDecision) {
+  async function onDecide(
+    row: WithdrawalListRow,
+    action: WithdrawalDecision,
+    requestedOn?: string
+  ) {
     setSavingId(row.id);
     setActionError(null);
     try {
-      await decideWithdrawal(row.id, action);
+      if (action === 'approve' && !requestedOn) {
+        throw new Error('Select the withdrawal date.');
+      }
+      await decideWithdrawal(row.id, action, requestedOn);
       setDecision({ action, row });
       setExpandedId(null);
       await withdrawals.reload();
@@ -213,9 +221,14 @@ function RowGroup({
   open: boolean;
   saving: boolean;
   onToggle: () => void;
-  onDecide: (row: WithdrawalListRow, action: WithdrawalDecision) => void;
+  onDecide: (row: WithdrawalListRow, action: WithdrawalDecision, requestedOn?: string) => void;
 }) {
   const actionable = isActionable(row.status);
+  const [requestedOn, setRequestedOn] = useState(row.requested_on?.slice(0, 10) || kolkataTodayIso());
+
+  useEffect(() => {
+    setRequestedOn(row.requested_on?.slice(0, 10) || kolkataTodayIso());
+  }, [row.requested_on]);
 
   return (
     <>
@@ -256,12 +269,22 @@ function RowGroup({
                 )}
               </div>
               {actionable ? (
+                <label className="create-field" style={{ marginBottom: 12 }}>
+                  <span>Withdrawal Date</span>
+                  <input
+                    type="date"
+                    value={requestedOn}
+                    onChange={(event) => setRequestedOn(event.target.value)}
+                  />
+                </label>
+              ) : null}
+              {actionable ? (
                 <div className="wd-audit-actions">
                   <button
                     type="button"
                     className="wd-approve"
                     disabled={saving}
-                    onClick={() => onDecide(row, 'approve')}
+                    onClick={() => onDecide(row, 'approve', requestedOn)}
                   >
                     Approve Request
                   </button>

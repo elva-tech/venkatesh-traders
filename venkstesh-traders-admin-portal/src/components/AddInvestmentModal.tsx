@@ -8,6 +8,7 @@ import {
   type CustomerOption,
 } from '../services/investmentRequestService';
 import { uploadAdminInvestmentReceipt } from '../services/investmentReceiptService';
+import { kolkataTodayIso } from '../utils/format';
 
 type Props = {
   open: boolean;
@@ -23,6 +24,7 @@ type FormState = {
   amount: string;
   bankAccountId: string;
   branchName: string;
+  investedDate: string;
 };
 
 const EMPTY: FormState = {
@@ -33,6 +35,7 @@ const EMPTY: FormState = {
   amount: '',
   bankAccountId: '',
   branchName: '',
+  investedDate: kolkataTodayIso(),
 };
 
 function defaultFundTitle(investmentCount: number): string {
@@ -58,7 +61,7 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
     if (!open) {
       return;
     }
-    setForm(EMPTY);
+    setForm({ ...EMPTY, investedDate: kolkataTodayIso() });
     setSearch('');
     setBanks([]);
     setMenuOpen(false);
@@ -208,6 +211,9 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
     if (!form.bankAccountId) {
       nextErrors.bankAccountId = 'Select an account number.';
     }
+    if (!form.investedDate) {
+      nextErrors.investedDate = 'Select the investment date.';
+    }
 
     setFieldErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
@@ -224,6 +230,7 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
           amount,
           bankAccountId: form.bankAccountId,
           fundTitle: form.fundTitle.trim(),
+          investedDate: form.investedDate,
         });
         investmentId = result.id;
         customerId = result.customer_id;
@@ -355,6 +362,26 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
                   placeholder="Enter amount"
                 />
                 {fieldErrors.amount ? <em>{fieldErrors.amount}</em> : null}
+              </label>
+            </div>
+
+            <div className="create-grid" style={{ marginTop: 14 }}>
+              <label className="create-field">
+                <span>Investment Date</span>
+                <input
+                  type="date"
+                  value={form.investedDate}
+                  onChange={(event) => {
+                    setForm((prev) => ({ ...prev, investedDate: event.target.value }));
+                    setFieldErrors((prev) => {
+                      const next = { ...prev };
+                      delete next.investedDate;
+                      return next;
+                    });
+                  }}
+                />
+                {fieldErrors.investedDate ? <em>{fieldErrors.investedDate}</em> : null}
+                <small>Past or future dates are allowed. Interest, TDS, referral periods, and the agreement term follow this date after approval.</small>
               </label>
             </div>
           </section>

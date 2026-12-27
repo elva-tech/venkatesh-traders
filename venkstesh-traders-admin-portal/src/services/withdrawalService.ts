@@ -79,10 +79,15 @@ export async function listWithdrawals(params: {
   };
 }
 
-export async function decideWithdrawal(id: string, action: WithdrawalDecision) {
+export async function decideWithdrawal(
+  id: string,
+  action: WithdrawalDecision,
+  requestedOn?: string | null
+) {
   const { data, error } = await supabase.rpc('admin_decide_withdrawal', {
     p_id: id,
     p_action: action,
+    p_requested_on: requestedOn || null,
   });
 
   if (error) {

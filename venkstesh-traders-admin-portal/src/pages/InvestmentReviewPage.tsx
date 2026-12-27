@@ -29,6 +29,7 @@ import {
   formatInr,
   formatPercent,
   formatTdsRate,
+  kolkataTodayIso,
   last4Account,
 } from '../utils/format';
 
@@ -45,15 +46,6 @@ function isPayoutDay(value: number | null | undefined): value is PayoutDay {
 /** Automatically select the next payout cycle on or after the investment date. */
 function nextCycleDay(dayOfMonth: number): PayoutDay {
   return PAYOUT_DAYS.find((day) => day >= dayOfMonth) ?? 1;
-}
-
-function kolkataTodayIso(date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date);
 }
 
 function cycleDayForInvestedDate(investedIso: string | null): PayoutDay {
@@ -98,6 +90,7 @@ export function InvestmentReviewPage() {
   const [agreementMode, setAgreementMode] = useState<'approve' | 'download' | null>(null);
   const [agreementError, setAgreementError] = useState<string | null>(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [investedDateInput, setInvestedDateInput] = useState('');
 
   const load = async () => {
     if (!requestId) {
@@ -106,7 +99,9 @@ export function InvestmentReviewPage() {
     setIsLoading(true);
     setError(null);
     try {
-      setDetail(await getInvestmentRequest(requestId));
+      const next = await getInvestmentRequest(requestId);
+      setDetail(next);
+      setInvestedDateInput(next.invested_date?.slice(0, 10) || kolkataTodayIso());
     } catch (err) {
       setDetail(null);
       setError(err instanceof Error ? err.message : 'Failed to load request');
@@ -121,7 +116,7 @@ export function InvestmentReviewPage() {
 
   const editable = detail?.status === 'Pending' || detail?.status === 'Under Review';
   const storedPayoutDay = isPayoutDay(detail?.payout_day) ? detail.payout_day : null;
-  const investedIso = detail?.invested_date ?? null;
+  const investedIso = (editable ? investedDateInput : detail?.invested_date) || null;
   const automaticPayoutDay = cycleDayForInvestedDate(investedIso);
   const payoutDay = editable
     ? detail?.payout_day_overridden && storedPayoutDay != null
@@ -186,6 +181,10 @@ export function InvestmentReviewPage() {
       return;
     }
     if (action === 'approve') {
+      if (!investedDateInput) {
+        setError('Select the investment date.');
+        return;
+      }
       // Approval needs branch + cheque details before the agreement can print.
       setAgreementMode('approve');
       return;
@@ -217,7 +216,7 @@ export function InvestmentReviewPage() {
       // straight to agreement save + download instead of failing the whole flow.
       if (approving && !alreadyActive) {
         try {
-          const result = await decideInvestment(detail.id, 'approve');
+          const result = await decideInvestment(detail.id, 'approve', investedDateInput || kolkataTodayIso());
           setDetail((prev) => (prev ? { ...prev, status: result.status } : prev));
         } catch (err) {
           const message = err instanceof Error ? err.message : '';
@@ -378,8 +377,18 @@ export function InvestmentReviewPage() {
                 </div>
                 <div className="detail-field">
                   <span>INVESTED DATE</span>
-                  <strong>{formatDate(investedIso || kolkataTodayIso())}</strong>
-                  {!investedIso ? <p>Recorded as today when this request is approved.</p> : null}
+                  {editable ? (
+                    <input
+                      type="date"
+                      value={investedDateInput}
+                      onChange={(event) => setInvestedDateInput(event.target.value)}
+                    />
+                  ) : (
+                    <strong>{formatDate(investedIso || kolkataTodayIso())}</strong>
+                  )}
+                  {editable ? (
+                    <p>Interest, TDS, referral periods, payout cycle, and the agreement term follow this date.</p>
+                  ) : null}
                 </div>
               </div>
               <div className="linked-bank">

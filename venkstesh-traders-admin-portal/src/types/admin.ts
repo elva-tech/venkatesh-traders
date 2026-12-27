@@ -539,6 +539,9 @@ export type TdsFilingRow = {
   tds_amount: number;
   quarter: number;
   period: string;
+  invested_date: string;
+  period_from: string;
+  period_to: string;
 };
 
 export type TdsReferralFilingRow = {
@@ -554,6 +557,7 @@ export type TdsReferralFilingRow = {
   tds_amount: number;
   net_bonus: number;
   status: string;
+  invested_date: string;
   credited_on: string;
   quarter: number;
   period: string;

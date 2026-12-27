@@ -139,10 +139,13 @@ export function TdsPage() {
                     <tr>
                       <th>CUSTOMER NAME</th>
                       <th>INVESTMENT ID</th>
+                      <th>INVESTED DATE</th>
                       <th>PRINCIPAL</th>
                       <th>GROSS INT.</th>
                       <th>TDS RATE</th>
                       <th>TDS AMOUNT</th>
+                      <th>PERIOD FROM</th>
+                      <th>PERIOD TO</th>
                       <th>PERIOD</th>
                     </tr>
                   </thead>
@@ -153,12 +156,15 @@ export function TdsPage() {
                           <strong>{row.customer_name}</strong>
                         </td>
                         <td>{row.investment_code}</td>
+                        <td>{formatDate(row.invested_date)}</td>
                         <td>{formatInr(row.principal)}</td>
                         <td>{formatInr(row.gross_interest)}</td>
                         <td>{formatTdsRate(row.tds_percent)}</td>
                         <td>
                           <strong>{formatInr(row.tds_amount)}</strong>
                         </td>
+                        <td>{formatDate(row.period_from)}</td>
+                        <td>{formatDate(row.period_to)}</td>
                         <td>{row.period}</td>
                       </tr>
                     ))}
@@ -191,9 +197,11 @@ export function TdsPage() {
                       <th>REFERRER</th>
                       <th>REFERRED</th>
                       <th>INVESTMENT</th>
+                      <th>INVESTED DATE</th>
                       <th>GROSS BONUS</th>
                       <th>TDS RATE</th>
                       <th>TDS AMOUNT</th>
+                      <th>CREDITED ON</th>
                       <th>PERIOD</th>
                     </tr>
                   </thead>
@@ -205,12 +213,14 @@ export function TdsPage() {
                         </td>
                         <td>{row.referred_name}</td>
                         <td>{row.investment_code}</td>
+                        <td>{formatDate(row.invested_date)}</td>
                         <td>{formatInr(row.gross_bonus)}</td>
                         <td>{formatTdsRate(row.tds_rate)}</td>
                         <td>
                           <strong>{formatInr(row.tds_amount)}</strong>
                         </td>
-                        <td title={formatDate(row.credited_on)}>{row.period}</td>
+                        <td>{formatDate(row.credited_on)}</td>
+                        <td>{row.period}</td>
                       </tr>
                     ))}
                   </tbody>

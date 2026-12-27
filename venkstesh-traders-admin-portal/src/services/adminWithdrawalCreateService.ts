@@ -48,6 +48,7 @@ export async function createAdminWithdrawal(input: {
   investmentId: string;
   strategy: 'full' | 'partial';
   amount: number;
+  requestedOn: string;
 }) {
   const { data, error } = await supabase.rpc('admin_create_withdrawal', {
     p_token: portalToken(),
@@ -55,6 +56,7 @@ export async function createAdminWithdrawal(input: {
     p_investment_id: input.investmentId,
     p_strategy: input.strategy,
     p_withdrawal_amount: input.amount,
+    p_requested_on: input.requestedOn,
   });
   if (error) throw new Error(parseRpcError(error));
   return (data ?? {}) as Record<string, unknown>;

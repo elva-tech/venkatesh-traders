@@ -374,10 +374,15 @@ export async function cancelApprovedInvestment(id: string): Promise<void> {
   }
 }
 
-export async function decideInvestment(id: string, action: InvestmentDecision) {
+export async function decideInvestment(
+  id: string,
+  action: InvestmentDecision,
+  investedDate?: string | null
+) {
   const { data, error } = await supabase.rpc('admin_decide_investment', {
     p_id: id,
     p_action: action,
+    p_invested_date: investedDate || null,
   });
 
   if (error) {
@@ -490,6 +495,7 @@ export type CreateInvestmentInput = {
   amount: number;
   bankAccountId: string;
   fundTitle: string;
+  investedDate: string;
 };
 
 export async function createInvestmentRequest(input: CreateInvestmentInput) {
@@ -498,6 +504,7 @@ export async function createInvestmentRequest(input: CreateInvestmentInput) {
     p_amount: input.amount,
     p_bank_account_id: input.bankAccountId,
     p_fund_title: input.fundTitle.trim(),
+    p_invested_date: input.investedDate,
   });
 
   if (error) {

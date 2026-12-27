@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import { listCustomerOptions, type CustomerOption } from '../services/investmentRequestService';
 import { createAdminWithdrawal, listActiveInvestmentsForCustomer, type ActiveInvestmentOption } from '../services/adminWithdrawalCreateService';
-import { formatDate, formatInr } from '../utils/format';
+import { formatDate, formatInr, kolkataTodayIso } from '../utils/format';
 
 type Props = { open: boolean; onClose: () => void; onCreated: () => void };
 
@@ -15,6 +15,7 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
   const [investmentId, setInvestmentId] = useState('');
   const [strategy, setStrategy] = useState<'full' | 'partial'>('full');
   const [amount, setAmount] = useState('');
+  const [requestedOn, setRequestedOn] = useState(kolkataTodayIso());
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingInvestments, setLoadingInvestments] = useState(false);
@@ -65,6 +66,7 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
     setInvestmentId('');
     setStrategy('full');
     setAmount('');
+    setRequestedOn(kolkataTodayIso());
     setError('');
   }, [open]);
 
@@ -113,9 +115,23 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
       setError(`Withdrawal amount cannot exceed the principal of ${formatInr(maxPartialAmount)}.`);
       return;
     }
+    if (!requestedOn) {
+      setError('Select the withdrawal date.');
+      return;
+    }
+    if (selected.invested_date && requestedOn < selected.invested_date.slice(0, 10)) {
+      setError('Withdrawal date cannot be before the investment date.');
+      return;
+    }
     setSubmitting(true);
     try {
-      await createAdminWithdrawal({ userId, investmentId, strategy, amount: numericAmount });
+      await createAdminWithdrawal({
+        userId,
+        investmentId,
+        strategy,
+        amount: numericAmount,
+        requestedOn,
+      });
       onCreated();
       onClose();
     } catch (e) {
@@ -243,6 +259,18 @@ export function CreateWithdrawalModal({ open, onClose, onCreated }: Props) {
                 />
               </label>
             </div>
+            <div className="create-grid">
+              <label className="create-field">
+                <span>Withdrawal Date</span>
+                <input
+                  type="date"
+                  value={requestedOn}
+                  min={selected?.invested_date ? selected.invested_date.slice(0, 10) : undefined}
+                  onChange={(event) => setRequestedOn(event.target.value)}
+                />
+              </label>
+            </div>
+            <p className="muted">Interest and TDS are calculated through this date. A partial withdrawal restarts the interest clock from this date.</p>
             {selected ? <p className="muted">Payout bank: {selected.bank_name || 'Bank on the investment'} · {selected.account_number || 'account on file'}</p> : null}
           </section>
         </div>
