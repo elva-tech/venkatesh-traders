@@ -16,6 +16,7 @@ import type {
 } from '../types/admin';
 import { compareDatesDesc } from '../utils/dateOrder';
 import { parseRpcError } from '../utils/format';
+import { readPortalSession } from './authService';
 
 function asNumber(value: unknown): number {
   const parsed = Number(value);
@@ -496,7 +497,92 @@ export type CreateInvestmentInput = {
   bankAccountId: string;
   fundTitle: string;
   investedDate: string;
+  referral?: { referrerUserId: string; rate: number } | null;
 };
+
+function portalToken(): string {
+  const token = readPortalSession()?.token;
+  if (!token) throw new Error('Sign in again to add referral details.');
+  return token;
+}
+
+export type ReferrerOption = {
+  user_id: string;
+  customer_id: string | null;
+  full_name: string;
+  mobile_number: string;
+  referral_code: string | null;
+};
+
+export async function listReferrerOptions(
+  search: string,
+  excludeUserId: string
+): Promise<ReferrerOption[]> {
+  const { data, error } = await supabase.rpc('admin_list_referrer_options', {
+    p_token: portalToken(),
+    p_search: search.trim() || null,
+    p_exclude_user_id: excludeUserId || null,
+    p_limit: 50,
+  });
+  if (error) throw new Error(parseRpcError(error));
+  if (!Array.isArray(data)) return [];
+  return data.map((item) => {
+    const row = item as Record<string, unknown>;
+    return {
+      user_id: String(row.user_id ?? ''),
+      customer_id: row.customer_id ? String(row.customer_id) : null,
+      full_name: String(row.full_name ?? ''),
+      mobile_number: String(row.mobile_number ?? ''),
+      referral_code: row.referral_code ? String(row.referral_code) : null,
+    };
+  });
+}
+
+export type ReferralEarningsPreview = {
+  default_referral_rate: number;
+  referral_rate: number;
+  tds_rate: number;
+  first_credit_on: string;
+  last_credit_on: string | null;
+  months: number;
+  monthly_gross: number;
+  monthly_tds: number;
+  monthly_net: number;
+  total_gross: number;
+  total_tds: number;
+  total_net: number;
+};
+
+export async function previewReferralEarnings(input: {
+  amount: number;
+  investedDate: string;
+  rate: number | null;
+  payoutDay?: number | null;
+}): Promise<ReferralEarningsPreview> {
+  const { data, error } = await supabase.rpc('admin_preview_referral_earnings', {
+    p_token: portalToken(),
+    p_amount: input.amount,
+    p_invested_date: input.investedDate || null,
+    p_referral_rate: input.rate,
+    p_payout_day: input.payoutDay ?? null,
+  });
+  if (error) throw new Error(parseRpcError(error));
+  const row = (data ?? {}) as Record<string, unknown>;
+  return {
+    default_referral_rate: asNumber(row.default_referral_rate),
+    referral_rate: asNumber(row.referral_rate),
+    tds_rate: asNumber(row.tds_rate),
+    first_credit_on: String(row.first_credit_on ?? ''),
+    last_credit_on: row.last_credit_on ? String(row.last_credit_on) : null,
+    months: asNumber(row.months),
+    monthly_gross: asNumber(row.monthly_gross),
+    monthly_tds: asNumber(row.monthly_tds),
+    monthly_net: asNumber(row.monthly_net),
+    total_gross: asNumber(row.total_gross),
+    total_tds: asNumber(row.total_tds),
+    total_net: asNumber(row.total_net),
+  };
+}
 
 export async function createInvestmentRequest(input: CreateInvestmentInput) {
   const { data, error } = await supabase.rpc('admin_create_investment_request', {
@@ -505,6 +591,13 @@ export async function createInvestmentRequest(input: CreateInvestmentInput) {
     p_bank_account_id: input.bankAccountId,
     p_fund_title: input.fundTitle.trim(),
     p_invested_date: input.investedDate,
+    ...(input.referral
+      ? {
+          p_referrer_user_id: input.referral.referrerUserId,
+          p_referral_rate: input.referral.rate,
+          p_token: portalToken(),
+        }
+      : {}),
   });
 
   if (error) {

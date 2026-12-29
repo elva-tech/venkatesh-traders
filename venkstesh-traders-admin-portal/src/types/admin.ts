@@ -610,6 +610,10 @@ export type ReferralListRow = {
   tds_amount: number;
   net_bonus: number;
   lifetime_paid_net: number;
+  paid_net: number;
+  /** Null for earlier imported rewards, which keep their stored totals. */
+  months_credited: number | null;
+  monthly_net: number | null;
   created_at: string;
   credited_on: string;
 };

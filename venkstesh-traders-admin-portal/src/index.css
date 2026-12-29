@@ -2824,6 +2824,43 @@ textarea.settings-input {
   font-size: 13px;
 }
 
+.create-field > label {
+  display: grid;
+}
+
+.referrer-clear-btn {
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.referral-preview {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+
+.referral-preview li {
+  gap: 12px;
+}
+
+.referral-preview > p:last-child {
+  margin-bottom: 0;
+}
+
+.referral-preview > p.referral-preview-error {
+  color: #b42318;
+}
+
+.referral-months {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 
 .notification-toast-host {
   position: fixed;

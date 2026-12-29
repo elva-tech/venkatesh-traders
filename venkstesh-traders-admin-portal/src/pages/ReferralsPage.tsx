@@ -140,6 +140,11 @@ export function ReferralsPage() {
                     <td>{formatInr(row.tds_amount)}</td>
                     <td>
                       <strong>{formatInr(row.net_bonus)}</strong>
+                      {row.months_credited != null ? (
+                        <small className="referral-months">
+                          {row.months_credited} month{row.months_credited === 1 ? '' : 's'}
+                        </small>
+                      ) : null}
                     </td>
                     <td>
                       <span
@@ -148,7 +153,10 @@ export function ReferralsPage() {
                         {row.status}
                       </span>
                     </td>
-                    <td>{formatDate(row.credited_on || row.created_at)}</td>
+                    <td>
+                      {formatDate(row.credited_on || row.created_at)}
+                      {row.months_credited === 0 ? <small className="referral-months">First credit</small> : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>

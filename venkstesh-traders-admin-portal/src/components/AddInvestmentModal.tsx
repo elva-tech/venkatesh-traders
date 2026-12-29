@@ -9,6 +9,13 @@ import {
 } from '../services/investmentRequestService';
 import { uploadAdminInvestmentReceipt } from '../services/investmentReceiptService';
 import { kolkataTodayIso } from '../utils/format';
+import {
+  EMPTY_REFERRAL,
+  InvestmentReferralFields,
+  parseReferralPercent,
+  validateReferral,
+  type ReferralDraft,
+} from './InvestmentReferralFields';
 
 type Props = {
   open: boolean;
@@ -55,6 +62,8 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [createdId, setCreatedId] = useState<string | null>(null);
+  const [referral, setReferral] = useState<ReferralDraft>(EMPTY_REFERRAL);
+  const [referralErrors, setReferralErrors] = useState<{ referrer?: string; rate?: string }>({});
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -62,6 +71,8 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
       return;
     }
     setForm({ ...EMPTY, investedDate: kolkataTodayIso() });
+    setReferral(EMPTY_REFERRAL);
+    setReferralErrors({});
     setSearch('');
     setBanks([]);
     setMenuOpen(false);
@@ -215,8 +226,12 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
       nextErrors.investedDate = 'Select the investment date.';
     }
 
+    const nextReferralErrors = createdId ? {} : validateReferral(referral, form.userId);
+    const referralRate = parseReferralPercent(referral.ratePercent);
+
     setFieldErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) {
+    setReferralErrors(nextReferralErrors);
+    if (Object.keys(nextErrors).length > 0 || Object.keys(nextReferralErrors).length > 0) {
       return;
     }
 
@@ -231,6 +246,10 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
           bankAccountId: form.bankAccountId,
           fundTitle: form.fundTitle.trim(),
           investedDate: form.investedDate,
+          referral:
+            referral.referrer && referralRate != null
+              ? { referrerUserId: referral.referrer.user_id, rate: referralRate }
+              : null,
         });
         investmentId = result.id;
         customerId = result.customer_id;
@@ -385,6 +404,22 @@ export function AddInvestmentModal({ open, onClose, onCreated }: Props) {
               </label>
             </div>
           </section>
+
+          <InvestmentReferralFields
+            value={referral}
+            onChange={setReferral}
+            customerUserId={form.userId}
+            amount={Number(form.amount) || 0}
+            investedDate={form.investedDate}
+            errors={referralErrors}
+            onClearError={(field) =>
+              setReferralErrors((prev) => {
+                const next = { ...prev };
+                delete next[field];
+                return next;
+              })
+            }
+          />
 
           <section className="create-section">
             <h3>Bank & Reference Details</h3>

@@ -106,6 +106,12 @@ export function ReferralDetailModal({ row, onClose, onChanged }: Props) {
               <Field label="REFERRAL CODE" value={row.referral_code || '—'} />
               <Field label="INVESTMENT AMT" value={formatInr(row.capital_amount)} />
               <Field label="COMM. RATE" value={formatTdsRate(row.referral_rate)} />
+              {row.months_credited != null ? (
+                <>
+                  <Field label="MONTHS EARNED" value={String(row.months_credited)} />
+                  <Field label="MONTHLY NET" value={formatInr(row.monthly_net ?? 0)} />
+                </>
+              ) : null}
               <Field label="GROSS COMM." value={formatInr(row.gross_bonus)} />
               <Field
                 label={`TDS (${formatTdsRate(row.tds_rate)})`}
@@ -113,9 +119,18 @@ export function ReferralDetailModal({ row, onClose, onChanged }: Props) {
               />
               <Field label="NET COMMISSION" value={formatInr(row.net_bonus)} />
               <Field
-                label="CREDITED ON"
+                label={
+                  row.months_credited == null
+                    ? 'CREDITED ON'
+                    : row.months_credited === 0
+                      ? 'FIRST CREDIT ON'
+                      : 'LAST CREDITED ON'
+                }
                 value={formatDate(row.credited_on || row.created_at)}
               />
+              {row.months_credited != null && row.status === 'Paid' ? (
+                <Field label="PAID (NET)" value={formatInr(row.paid_net)} />
+              ) : null}
             </div>
 
             <div className="referral-lifetime">
@@ -140,7 +155,7 @@ export function ReferralDetailModal({ row, onClose, onChanged }: Props) {
               <button
                 type="button"
                 className="wd-approve"
-                disabled={saving || row.status === 'Paid'}
+                disabled={saving || row.status === 'Paid' || row.months_credited === 0}
                 onClick={() => void onDecide('pay')}
               >
                 Pay

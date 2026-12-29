@@ -30,6 +30,9 @@ function mapRow(row: Record<string, unknown>): ReferralListRow {
     tds_amount: asNumber(row.tds_amount),
     net_bonus: asNumber(row.net_bonus),
     lifetime_paid_net: asNumber(row.lifetime_paid_net),
+    paid_net: asNumber(row.paid_net),
+    months_credited: row.months_credited == null ? null : asNumber(row.months_credited),
+    monthly_net: row.monthly_net == null ? null : asNumber(row.monthly_net),
     created_at: String(row.created_at ?? ''),
     credited_on: String(row.credited_on ?? ''),
   };

@@ -5,6 +5,7 @@ import { AgreementDetailsModal } from '../components/AgreementDetailsModal';
 import { ReceiptViewerModal } from '../components/ReceiptViewerModal';
 import { AppHeader } from '../components/AppHeader';
 import { DecisionResultModal } from '../components/DecisionResultModal';
+import { ReferralEarningsPreview } from '../components/ReferralEarningsPreview';
 import { ErrorBanner } from '../components/States';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import {
@@ -335,7 +336,7 @@ export function InvestmentReviewPage() {
                     <span>REFERRAL % (FOR REFERRER)</span>
                     <strong>{formatTdsRate(referralRate)}</strong>
                     <p>
-                      Est. net commission: {formatInr(referralPreview.net)} after{' '}
+                      Est. monthly net commission: {formatInr(referralPreview.net)} after{' '}
                       {formatTdsRate(referralPreview.tdsRate)} TDS
                     </p>
                   </div>
@@ -430,35 +431,50 @@ export function InvestmentReviewPage() {
             </label>
 
             {hasReferrer ? (
-              <label className="config-field">
-                Referral percentage (for {detail.referrer_name || 'referrer'})
-                <select
-                  className="select"
-                  value={referralRate}
-                  disabled={!editable || saving}
-                  onChange={(event) =>
-                    void persistTerms(
-                      detail.interest_rate,
-                      detail.tds_percent,
-                      Number(event.target.value)
-                    )
-                  }
-                >
-                  {!REFERRAL_RATE_OPTIONS.includes(referralRate) ? (
-                    <option value={referralRate}>{formatTdsRate(referralRate)}</option>
-                  ) : null}
-                  {REFERRAL_RATE_OPTIONS.map((rate) => (
-                    <option key={rate} value={rate}>
-                      {formatTdsRate(rate)}
-                      {rate === 0.01 ? ' (Default)' : ''}
-                    </option>
-                  ))}
-                </select>
-                <p className="muted" style={{ marginTop: 8 }}>
-                  Gross {formatInr(referralPreview.gross)} − TDS {formatInr(referralPreview.tax)} ={' '}
-                  <strong>{formatInr(referralPreview.net)}</strong> net to referrer on approval.
-                </p>
-              </label>
+              <>
+                <label className="config-field">
+                  Referral percentage (for {detail.referrer_name || 'referrer'})
+                  <select
+                    className="select"
+                    value={referralRate}
+                    disabled={!editable || saving}
+                    onChange={(event) =>
+                      void persistTerms(
+                        detail.interest_rate,
+                        detail.tds_percent,
+                        Number(event.target.value)
+                      )
+                    }
+                  >
+                    {!REFERRAL_RATE_OPTIONS.includes(referralRate) ? (
+                      <option value={referralRate}>{formatTdsRate(referralRate)}</option>
+                    ) : null}
+                    {REFERRAL_RATE_OPTIONS.map((rate) => (
+                      <option key={rate} value={rate}>
+                        {formatTdsRate(rate)}
+                        {rate === 0.01 ? ' (Default)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                  {editable ? null : (
+                    <p className="muted" style={{ marginTop: 8 }}>
+                      Gross {formatInr(referralPreview.gross)} − TDS {formatInr(referralPreview.tax)} ={' '}
+                      <strong>{formatInr(referralPreview.net)}</strong> net to referrer per month.
+                    </p>
+                  )}
+                </label>
+                {editable ? (
+                  <div style={{ marginBottom: 16 }}>
+                    <ReferralEarningsPreview
+                      amount={detail.fund_amount}
+                      investedDate={investedDateInput}
+                      rate={referralRate}
+                      payoutDay={payoutDay}
+                      referrerName={detail.referrer_name || 'the referrer'}
+                    />
+                  </div>
+                ) : null}
+              </>
             ) : (
               <p className="muted">No referrer on this request — referral percentage not applicable.</p>
             )}
